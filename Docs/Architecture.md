@@ -32,3 +32,15 @@
 ```powershell
 & 'D:\unity\unity6\Editor\Unity.exe' -batchmode -force-d3d11 -projectPath (Get-Location).Path -logFile 'Logs/Round1-PlayMode.log' -executeMethod FateRogue.Tests.RoundOnePlayModeCheck.BuildAndRun
 ```
+
+## 第二轮 · 单房间战斗
+
+试玩入口为 `Assets/_Game/Scenes/MvpCombat.unity`。用 WASD 或方向键移动，用鼠标转向，左键普攻，空格冲刺。方向键或 WASD 控制冲刺方向，静止时沿角色朝向冲刺。退出再进入 Play Mode 可重开一局。
+
+`SingleCombatRoom` 将敌人的目标设为玩家根对象，并监听双方的 `Health.Died`。玩家根的 `PlayerDamageReceiver` 在闪避窗口拒绝伤害，其余伤害交给子对象的 `Health`。敌人根直接用 `Health` 接收伤害。双方伤害结算均经过 `IDamageable`。房间结束时清除敌人目标并关闭玩家操作。
+
+可通过 `FateRogue > 集成测试 > 重建单房间战斗场景` 重建场景。关闭主项目编辑器后，从项目根目录运行以下命令，可连续验证胜利和失败。自动验证直接调用普攻和冲刺入口，键鼠实际操作与手感由试玩验收。
+
+```powershell
+& 'D:\unity\unity6\Editor\Unity.exe' -batchmode -force-d3d11 -projectPath (Get-Location).Path -logFile 'Logs/MvpCombat-PlayMode.log' -executeMethod FateRogue.Tests.MvpCombatPlayModeCheck.BuildAndRun
+```

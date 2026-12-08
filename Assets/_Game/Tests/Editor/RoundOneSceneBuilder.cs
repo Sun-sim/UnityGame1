@@ -54,7 +54,7 @@ namespace FateRogue.Tests
             Debug.Log("[Round1] Scene saved: " + ScenePath);
         }
 
-        private static GameObject InstantiatePrefab(string path)
+        internal static GameObject InstantiatePrefab(string path)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (!prefab)
@@ -62,7 +62,7 @@ namespace FateRogue.Tests
             return (GameObject)PrefabUtility.InstantiatePrefab(prefab);
         }
 
-        private static GameObject MakeBox(string name, Vector3 position, Vector3 size)
+        internal static GameObject MakeBox(string name, Vector3 position, Vector3 size)
         {
             GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = name;
@@ -71,7 +71,7 @@ namespace FateRogue.Tests
             return box;
         }
 
-        private static void SetReference(Component owner, string property, UnityEngine.Object value)
+        internal static void SetReference(Component owner, string property, UnityEngine.Object value)
         {
             var serialized = new SerializedObject(owner);
             serialized.FindProperty(property).objectReferenceValue = value;
