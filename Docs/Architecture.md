@@ -19,3 +19,16 @@
 原型由 `Core` 统一管理对 `Time.timeScale` 的修改。移动、敌人、物理及普通攻击使用随世界暂停的时间，并限制暂停期间的实时战斗输入。卡牌 UI、目标选择和指定演出使用不受缩放的时间与独立的输入路径。取消或失效时恢复世界时间，成功释放完成后才消费卡牌。取消、结束和场景卸载均须清理释放状态并恢复原来的时间倍率。
 
 第一阶段集中装配一张 MVP 场景。各模块共同使用的 Scene 由房间集成任务负责，玩家与敌人各自使用独立 Prefab。场景与 Prefab 的修改所有权见 [任务清单](Tasks.md)。
+
+## 第一轮集成验证
+
+灰盒入口为 `Assets/_Game/Scenes/RoundOneIntegration.unity`。Editor 菜单 `FateRogue > Integration > Rebuild Round 1 Scene` 可用三个项目 Prefab 重建场景，并配置地面、摄像机目标、带 `Health` 的方块和预置卡槽。右上角的测试按钮通过实际模块接口驱动目标和卡槽。
+
+- 进入 Play Mode，用 WASD 或方向键移动，移动鼠标查看角色朝向与摄像机跟随。
+- 使用 `Deal 25 damage` 检查扣血和死亡，使用 `Add test card` 检查容量。用 `Begin first occupied card` 开始，再点 `Confirm on target` 或 `Cancel`。要重置目标和卡槽，可停止再进入 Play Mode。
+- 运行检查时，测试代码在 Play Mode 投递模拟键鼠事件。暂停移动由测试直接设置全局时间倍率，卡牌暂停契约通过替身验证。正式时停、目标选择和演出属于 MVP-07。
+- 关闭主项目已打开的 Unity Editor 后，可从项目根目录执行以下命令。批处理会退出并写入 `Logs/Round1-PlayMode.log`。用 `[Round1] PASS: all Play Mode integration checks` 和退出码确认结果。
+
+```powershell
+& 'D:\unity\unity6\Editor\Unity.exe' -batchmode -force-d3d11 -projectPath (Get-Location).Path -logFile 'Logs/Round1-PlayMode.log' -executeMethod FateRogue.Tests.RoundOnePlayModeCheck.BuildAndRun
+```
