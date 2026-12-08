@@ -22,13 +22,16 @@ namespace FateRogue.Player
         private PlayerController controller;
         private PlayerDamageReceiver receiver;
         private Vector3 dashDirection;
-        private float dashRemaining;
+        private double dashMoveTime;
+        private double dashEndTime;
         private float nextAttackTime;
-        private float nextDashTime;
-        private float invulnerableUntil;
+        private double nextDashTime;
+        private double invulnerableUntil;
 
         public bool IsInvulnerable => isActiveAndEnabled && controller && controller.isActiveAndEnabled
-            && Time.time < invulnerableUntil;
+            && Time.timeAsDouble < invulnerableUntil;
+
+        private bool IsDashing => dashMoveTime < dashEndTime;
 
         private bool CanAct => isActiveAndEnabled && controller && controller.isActiveAndEnabled
             && Time.timeScale > 0f && receiver && receiver.Health && !receiver.Health.IsDead;
@@ -46,7 +49,7 @@ namespace FateRogue.Player
 
         public bool TryAttack()
         {
-            if (!CanAct || dashRemaining > 0f || Time.time < nextAttackTime)
+            if (!CanAct || IsDashing || Time.time < nextAttackTime)
                 return false;
 
             nextAttackTime = Time.time + attackCooldown;
@@ -59,7 +62,9 @@ namespace FateRogue.Player
             {
                 Vector3 heading = collider.bounds.center - origin;
                 heading.y = 0f;
-                if (Vector3.Dot(forward, heading.normalized) < minimumDot)
+                // A hitbox centered on the player has no horizontal bearing.
+                if (heading.sqrMagnitude > 0.0001f
+                    && Vector3.Dot(forward, heading.normalized) < minimumDot)
                     continue;
 
                 IDamageable target = collider.GetComponentInParent<IDamageable>();
@@ -72,32 +77,35 @@ namespace FateRogue.Player
 
         public bool TryDash()
         {
-            if (!CanAct || dashRemaining > 0f || Time.time < nextDashTime)
+            double now = Time.timeAsDouble;
+            if (!CanAct || IsDashing || now < nextDashTime)
                 return false;
 
             Vector3 moveDirection = controller.ReadMoveDirection();
-            dashDirection = moveDirection.sqrMagnitude > 0.001f ? moveDirection.normalized : transform.forward;
-            dashRemaining = dashDuration;
-            nextDashTime = Time.time + Mathf.Max(dashCooldown, dashDuration);
-            invulnerableUntil = Time.time + Mathf.Min(invulnerabilityDuration, dashDuration);
+            dashDirection = moveDirection.sqrMagnitude > 0.001f ? moveDirection.normalized : controller.ReadAimDirection();
+            dashMoveTime = now;
+            dashEndTime = now + dashDuration;
+            nextDashTime = now + Mathf.Max(dashCooldown, dashDuration);
+            invulnerableUntil = now + Mathf.Min(invulnerabilityDuration, dashDuration);
             return true;
         }
 
-        internal bool TryGetDashDisplacement(float deltaTime, out Vector3 displacement)
+        internal bool TryGetDashDisplacement(out Vector3 displacement)
         {
             displacement = Vector3.zero;
-            if (dashRemaining <= 0f)
+            if (!IsDashing)
                 return false;
 
-            float step = Mathf.Min(deltaTime, dashRemaining);
-            dashRemaining -= step;
-            displacement = dashDirection * (dashSpeed * step);
+            // Time.deltaTime includes time before a dash started on the current frame.
+            double moveUntil = System.Math.Min(Time.timeAsDouble, dashEndTime);
+            displacement = dashDirection * (dashSpeed * (float)(moveUntil - dashMoveTime));
+            dashMoveTime = moveUntil;
             return true;
         }
 
         internal void CancelDash()
         {
-            dashRemaining = 0f;
+            dashEndTime = dashMoveTime;
             invulnerableUntil = 0f;
         }
     }
