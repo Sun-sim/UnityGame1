@@ -14,6 +14,8 @@
 
 ## 时停与场景生命周期
 
+首批共享契约为 `FateRogue.Combat.IDamageable.TryApplyDamage(float amount)` 和 `FateRogue.Core.IWorldPause.AcquirePause()`。伤害调用返回目标是否接受本次伤害。暂停调用返回由调用方释放的 `IDisposable`。正式暂停实现保存首次获取前的时间倍率，最后一个句柄释放时恢复，并允许同一句柄安全重复释放。
+
 原型由 `Core` 统一管理对 `Time.timeScale` 的修改。移动、敌人、物理及普通攻击使用随世界暂停的时间，并限制暂停期间的实时战斗输入。卡牌 UI、目标选择和指定演出使用不受缩放的时间与独立的输入路径。取消或失效时恢复世界时间，成功释放完成后才消费卡牌。取消、结束和场景卸载均须清理释放状态并恢复原来的时间倍率。
 
 第一阶段集中装配一张 MVP 场景。各模块共同使用的 Scene 由房间集成任务负责，玩家与敌人各自使用独立 Prefab。场景与 Prefab 的修改所有权见 [任务清单](Tasks.md)。
