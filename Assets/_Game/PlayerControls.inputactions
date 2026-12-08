@@ -1,0 +1,116 @@
+{
+  "name": "PlayerControls",
+  "maps": [
+    {
+      "name": "Gameplay",
+      "id": "6e78e0b8-ed0f-4f12-94a5-536489132ecb",
+      "actions": [
+        {
+          "name": "Move",
+          "type": "Value",
+          "id": "f066be4c-9eb6-49de-aeb8-fdb10c3dd267",
+          "expectedControlType": "Vector2",
+          "initialStateCheck": true
+        },
+        {
+          "name": "PointerPosition",
+          "type": "Value",
+          "id": "622e8993-b203-44c2-8416-50cb1728201d",
+          "expectedControlType": "Vector2",
+          "initialStateCheck": true
+        }
+      ],
+      "bindings": [
+        {
+          "name": "WASD",
+          "id": "c78ba079-b09a-48d8-83c9-4d84ffb35a23",
+          "path": "2DVector(mode=0)",
+          "action": "Move",
+          "isComposite": true,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "up",
+          "id": "40792193-e77c-417d-bf92-3f2e07c6cd3f",
+          "path": "<Keyboard>/w",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "down",
+          "id": "d7d6c039-4ebe-4488-ae10-fac55b45de23",
+          "path": "<Keyboard>/s",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "left",
+          "id": "daa90aff-cd80-45e9-9dd6-c789bf481ca0",
+          "path": "<Keyboard>/a",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "right",
+          "id": "1bf26880-ee6d-4fbd-afc9-54281a3361fa",
+          "path": "<Keyboard>/d",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "Arrows",
+          "id": "7d3332e0-81e7-4a3b-9c63-c413fd19fbd8",
+          "path": "2DVector(mode=0)",
+          "action": "Move",
+          "isComposite": true,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "up",
+          "id": "c1e94aad-8afa-47b9-8268-e3bd1efa0c48",
+          "path": "<Keyboard>/upArrow",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "down",
+          "id": "5eecc767-b97f-490a-a248-cdf86ad04a7e",
+          "path": "<Keyboard>/downArrow",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "left",
+          "id": "7b961662-26f9-4e0d-978f-f1ca7a31d12d",
+          "path": "<Keyboard>/leftArrow",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "right",
+          "id": "315fad86-039c-4df6-b9a4-830982b3397f",
+          "path": "<Keyboard>/rightArrow",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "",
+          "id": "aecae4ac-4180-4410-a78a-84737c0c11ee",
+          "path": "<Mouse>/position",
+          "action": "PointerPosition",
+          "isComposite": false,
+          "isPartOfComposite": false
+        }
+      ]
+    }
+  ],
+  "controlSchemes": []
+}
