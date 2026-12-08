@@ -16,13 +16,19 @@ namespace FateRogue.Player
         private InputActionMap gameplay;
         private InputAction move;
         private InputAction pointerPosition;
+        private InputAction attack;
+        private InputAction dash;
+        private PlayerCombat combat;
+        private PlayerDamageReceiver damageReceiver;
 
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
+            combat = GetComponent<PlayerCombat>();
+            damageReceiver = GetComponent<PlayerDamageReceiver>();
             if (controls == null)
             {
-                Debug.LogError("PlayerController requires a PlayerControls input asset.", this);
+                Debug.LogError("玩家控制器缺少 PlayerControls 输入资源。", this);
                 enabled = false;
                 return;
             }
@@ -31,6 +37,8 @@ namespace FateRogue.Player
             gameplay = runtimeControls.FindActionMap("Gameplay", throwIfNotFound: true);
             move = gameplay.FindAction("Move", throwIfNotFound: true);
             pointerPosition = gameplay.FindAction("PointerPosition", throwIfNotFound: true);
+            attack = gameplay.FindAction("Attack", throwIfNotFound: true);
+            dash = gameplay.FindAction("Dash", throwIfNotFound: true);
         }
 
         private void OnEnable()
@@ -41,6 +49,8 @@ namespace FateRogue.Player
         private void OnDisable()
         {
             gameplay?.Disable();
+            if (combat)
+                combat.CancelDash();
         }
 
         private void OnDestroy()
@@ -52,17 +62,45 @@ namespace FateRogue.Player
         private void Update()
         {
             // Read the current state on active frames so paused input never queues movement.
-            if (Time.timeScale <= 0f)
+            if (!CanControl)
                 return;
 
-            Vector2 input = move.ReadValue<Vector2>();
-            Vector3 velocity = new Vector3(input.x, 0f, input.y) * moveSpeed;
-            characterController.SimpleMove(velocity);
+            if (combat && combat.isActiveAndEnabled)
+            {
+                if (dash.WasPressedThisFrame())
+                    combat.TryDash();
+                if (combat.TryGetDashDisplacement(Time.deltaTime, out Vector3 displacement))
+                {
+                    characterController.Move(displacement);
+                    return;
+                }
+            }
+
+            characterController.SimpleMove(ReadMoveDirection() * moveSpeed);
         }
 
         private void LateUpdate()
         {
-            if (Time.timeScale <= 0f || Mouse.current == null)
+            if (!CanControl)
+                return;
+
+            UpdateFacing();
+            if (combat && attack.WasPressedThisFrame())
+                combat.TryAttack();
+        }
+
+        internal Vector3 ReadMoveDirection()
+        {
+            Vector2 input = move.ReadValue<Vector2>();
+            return new Vector3(input.x, 0f, input.y);
+        }
+
+        private bool CanControl => Time.timeScale > 0f &&
+            !(damageReceiver && damageReceiver.Health && damageReceiver.Health.IsDead);
+
+        private void UpdateFacing()
+        {
+            if (Mouse.current == null)
                 return;
 
             Camera camera = AimCamera != null ? AimCamera : Camera.main;

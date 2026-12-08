@@ -191,6 +191,8 @@ GameObject:
   - component: {fileID: 6961426460853265290}
   - component: {fileID: 7594590440390868159}
   - component: {fileID: 4112974114209114417}
+  - component: {fileID: 6217002603893265186}
+  - component: {fileID: 6217002603893265187}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -213,6 +215,7 @@ Transform:
   m_Children:
   - {fileID: 1365210327265744577}
   - {fileID: 4747416904555026584}
+  - {fileID: 6217002603893265190}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!143 &7594590440390868159
@@ -254,3 +257,84 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Player.PlayerController
   controls: {fileID: -944628639613478452, guid: 88824db50fda4d69b0ee8222f98046ae, type: 3}
   moveSpeed: 5
+--- !u!114 &6217002603893265186
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8640134443692265368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4b66eb63ce84bb79d40227a961d863e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Player.PlayerCombat
+  attackDamage: 25
+  attackRange: 1.8
+  attackArc: 100
+  attackCooldown: 0.35
+  attackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  dashSpeed: 15
+  dashDuration: 0.18
+  dashCooldown: 0.55
+  invulnerabilityDuration: 0.14
+--- !u!114 &6217002603893265187
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8640134443692265368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cd1573db200496db9fa7d1c4151a812, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Player.PlayerDamageReceiver
+  health: {fileID: 6217002603893265191}
+--- !u!1 &6217002603893265189
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6217002603893265190}
+  - component: {fileID: 6217002603893265191}
+  m_Layer: 0
+  m_Name: Player Health
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6217002603893265190
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6217002603893265189}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6961426460853265290}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6217002603893265191
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6217002603893265189}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17d8d23af4d3486089132057f70ec6d4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Combat.Health
+  maxHealth: 100
