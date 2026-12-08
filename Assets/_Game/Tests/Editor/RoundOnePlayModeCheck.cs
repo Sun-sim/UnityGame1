@@ -204,9 +204,10 @@ namespace FateRogue.Tests
                     "Direct damage did not reduce health.");
                 Require(slots.Capacity == 2 && slots.GetCard(0) == card && slots.GetCard(1) == null,
                     "Unexpected starting slots.");
-                Require(hud && hud.text.Contains(card.DisplayName), "HUD did not display the equipped card.");
+                Require(hud && hud.text.Contains("伤害测试卡") && hud.text.Contains("空槽"), "卡槽未正确显示中文卡名和空槽。");
+                Require(hud.font && hud.font.HasCharacter('测') && hud.font.HasCharacter('槽'), "卡槽字体缺少中文字形。");
                 Require(slots.TryEquip(card) && !slots.TryEquip(card), "Capacity limit failed.");
-                Require(!hud.text.Contains("Empty"), "HUD did not show the new card.");
+                Require(!hud.text.Contains("空槽"), "卡槽未显示新增卡牌。");
 
                 var pause = new PauseProbe();
                 Require(slots.TryBeginPlay(0, pause, out var cancelled) && slots.TryCancelPlay(cancelled)
@@ -219,7 +220,7 @@ namespace FateRogue.Tests
                     && pause.Releases == 3 && !slots.TryConfirmPlay(confirmed, target) && slots.GetCard(0) == null
                     && Mathf.Approximately(target.CurrentHealth, before - card.Damage),
                     "Card effect or single consumption failed.");
-                Require(hud.text.Contains("Empty"), "HUD did not update after consumption.");
+                Require(hud.text.Contains("空槽"), "卡牌消耗后卡槽未更新。");
                 Require(target.TryApplyDamage(target.MaxHealth) && target.IsDead && target.CurrentHealth == 0f
                     && deaths == 1 && !target.TryApplyDamage(1f) && deaths == 1, "Death was not applied exactly once.");
                 Require(slots.TryBeginPlay(1, pause, out var afterDeath) && !slots.TryConfirmPlay(afterDeath, target)

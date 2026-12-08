@@ -15,7 +15,7 @@ namespace FateRogue.Tests
         public const string ScenePath = "Assets/_Game/Scenes/RoundOneIntegration.unity";
         private const string Prefabs = "Assets/_Game/Prefabs/";
 
-        [MenuItem("FateRogue/Integration/Rebuild Round 1 Scene")]
+        [MenuItem("FateRogue/集成测试/重建第一轮测试场景")]
         public static void RebuildFromMenu()
         {
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())

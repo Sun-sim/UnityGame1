@@ -17,6 +17,10 @@ namespace FateRogue.UI
             if (!cardSlots || !slotLabels)
                 return;
 
+            var font = ChineseUiFont.Get();
+            if (font)
+                slotLabels.font = font;
+
             cardSlots.SlotsChanged += Refresh;
             Refresh();
         }
@@ -36,7 +40,7 @@ namespace FateRogue.UI
                     labels.AppendLine();
 
                 CardDefinition card = cardSlots.GetCard(slot);
-                labels.Append(slot + 1).Append("   ").Append(card ? card.DisplayName : "Empty");
+                labels.Append(slot + 1).Append("   ").Append(card ? card.DisplayName : "空槽");
             }
 
             slotLabels.text = labels.ToString();

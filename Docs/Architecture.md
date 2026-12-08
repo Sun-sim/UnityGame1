@@ -22,10 +22,10 @@
 
 ## 第一轮集成验证
 
-灰盒入口为 `Assets/_Game/Scenes/RoundOneIntegration.unity`。Editor 菜单 `FateRogue > Integration > Rebuild Round 1 Scene` 可用三个项目 Prefab 重建场景，并配置地面、摄像机目标、带 `Health` 的方块和预置卡槽。右上角的测试按钮通过实际模块接口驱动目标和卡槽。
+灰盒入口为 `Assets/_Game/Scenes/RoundOneIntegration.unity`。Editor 菜单 `FateRogue > 集成测试 > 重建第一轮测试场景` 可用三个项目 Prefab 重建场景，并配置地面、摄像机目标、带 `Health` 的方块和预置卡槽。右上角的测试按钮通过实际模块接口驱动目标和卡槽。
 
 - 进入 Play Mode，用 WASD 或方向键移动，移动鼠标查看角色朝向与摄像机跟随。
-- 使用 `Deal 25 damage` 检查扣血和死亡，使用 `Add test card` 检查容量。用 `Begin first occupied card` 开始，再点 `Confirm on target` 或 `Cancel`。要重置目标和卡槽，可停止再进入 Play Mode。
+- 使用「对目标造成 25 点伤害」检查扣血和死亡，使用「添加测试卡牌」检查容量。用「准备释放第一张牌」开始，再点「确认对目标出牌」或「取消出牌」。要重置目标和卡槽，可停止再进入 Play Mode。
 - 运行检查时，测试代码在 Play Mode 投递模拟键鼠事件。暂停移动由测试直接设置全局时间倍率，卡牌暂停契约通过替身验证。正式时停、目标选择和演出属于 MVP-07。
 - 关闭主项目已打开的 Unity Editor 后，可从项目根目录执行以下命令。批处理会退出并写入 `Logs/Round1-PlayMode.log`。用 `[Round1] PASS: all Play Mode integration checks` 和退出码确认结果。
 

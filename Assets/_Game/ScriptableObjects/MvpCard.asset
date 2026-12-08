@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03d81314af3da7e4ab5a415cc0eb14e5, type: 3}
   m_Name: MvpCard
   m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Data.CardDefinition
-  displayName: Damage Card
+  displayName: "伤害测试卡"
   damage: 25
