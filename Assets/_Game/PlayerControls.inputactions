@@ -18,6 +18,20 @@
           "id": "622e8993-b203-44c2-8416-50cb1728201d",
           "expectedControlType": "Vector2",
           "initialStateCheck": true
+        },
+        {
+          "name": "Attack",
+          "type": "Button",
+          "id": "bdea5935-7b4e-4e6b-8305-77ea96bfbc3a",
+          "expectedControlType": "Button",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Dash",
+          "type": "Button",
+          "id": "e7202ee3-36a6-44a3-becb-90c49a5efa0e",
+          "expectedControlType": "Button",
+          "initialStateCheck": false
         }
       ],
       "bindings": [
@@ -106,6 +120,22 @@
           "id": "aecae4ac-4180-4410-a78a-84737c0c11ee",
           "path": "<Mouse>/position",
           "action": "PointerPosition",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "4cd07823-7b8e-45e4-8c66-22ed3ae09d84",
+          "path": "<Mouse>/leftButton",
+          "action": "Attack",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "bc5571f7-35c3-4cd1-a95e-12b04bbea955",
+          "path": "<Keyboard>/space",
+          "action": "Dash",
           "isComposite": false,
           "isPartOfComposite": false
         }
