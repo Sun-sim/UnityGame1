@@ -32,8 +32,7 @@ namespace FateRogue.Enemy
 
         private void Update()
         {
-            if (Time.timeScale <= 0f || health.IsDead || !target || targetDamageable == null
-                || (targetDamageable is Object damageableObject && !damageableObject))
+            if (!CanAct())
                 return;
 
             Vector3 offset = target.position - transform.position;
@@ -45,11 +44,20 @@ namespace FateRogue.Enemy
 
             characterController.SimpleMove(inAttackRange ? Vector3.zero : direction * moveSpeed);
 
-            if (!inAttackRange || Time.time < nextAttackTime)
+            // Movement can invoke collision callbacks before returning.
+            if (!CanAct() || Time.time < nextAttackTime
+                || (target.position - transform.position).sqrMagnitude > attackRange * attackRange)
                 return;
 
             nextAttackTime = Time.time + attackInterval;
             targetDamageable.TryApplyDamage(attackDamage);
+        }
+
+        private bool CanAct()
+        {
+            return isActiveAndEnabled && Time.timeScale > 0f && !health.IsDead && target
+                && targetDamageable != null
+                && (targetDamageable is not Object damageableObject || damageableObject);
         }
     }
 }
