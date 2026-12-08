@@ -69,9 +69,10 @@ namespace FateRogue.Player
             {
                 if (dash.WasPressedThisFrame())
                     combat.TryDash();
-                if (combat.TryGetDashDisplacement(Time.deltaTime, out Vector3 displacement))
+                if (combat.TryGetDashDisplacement(out Vector3 displacement))
                 {
-                    characterController.Move(displacement);
+                    if (displacement != Vector3.zero)
+                        characterController.Move(displacement);
                     return;
                 }
             }
@@ -84,7 +85,7 @@ namespace FateRogue.Player
             if (!CanControl)
                 return;
 
-            UpdateFacing();
+            transform.rotation = Quaternion.LookRotation(ReadAimDirection());
             if (combat && attack.WasPressedThisFrame())
                 combat.TryAttack();
         }
@@ -98,24 +99,23 @@ namespace FateRogue.Player
         private bool CanControl => Time.timeScale > 0f &&
             !(damageReceiver && damageReceiver.Health && damageReceiver.Health.IsDead);
 
-        private void UpdateFacing()
+        internal Vector3 ReadAimDirection()
         {
             if (Mouse.current == null)
-                return;
+                return transform.forward;
 
             Camera camera = AimCamera != null ? AimCamera : Camera.main;
             if (camera == null)
-                return;
+                return transform.forward;
 
             Ray ray = camera.ScreenPointToRay(pointerPosition.ReadValue<Vector2>());
             Plane ground = new Plane(Vector3.up, transform.position);
             if (!ground.Raycast(ray, out float distance))
-                return;
+                return transform.forward;
 
             Vector3 direction = ray.GetPoint(distance) - transform.position;
             direction.y = 0f;
-            if (direction.sqrMagnitude > 0.0001f)
-                transform.rotation = Quaternion.LookRotation(direction);
+            return direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
         }
     }
 }
