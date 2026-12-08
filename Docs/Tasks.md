@@ -1,0 +1,16 @@
+# 任务管理
+
+以下任务均待开始。Scene 和 Prefab 由对应任务独占，入口和公共接口由主程协调。表内资源路径相对于 `Assets/_Game/`，文档路径相对于 Unity 项目根目录。
+
+| 编号与任务 | 依赖 | 允许修改范围 | 验收标准 |
+| --- | --- | --- | --- |
+| MVP-01 移动、鼠标朝向、摄像机 | 无 | `Scripts/Player/`、`Scripts/Camera/`、`Prefabs/Player.prefab`、`Prefabs/GameplayCamera.prefab`，以及任务专用的 `PlayerControls.inputactions` | 八方向可移动且斜向速度一致；鼠标指向地面时角色朝向正确；摄像机保持斜俯视跟随。 |
+| MVP-02 命中、生命与死亡 | 无 | `Scripts/Combat/` | 命中扣除指定生命值；归零只触发一次死亡；死亡后不能再次受有效伤害。 |
+| MVP-03 普攻与冲刺闪避 | MVP-01、MVP-02 | `Scripts/Player/`、`Prefabs/Player.prefab`、`PlayerControls.inputactions` | 普攻可命中目标；冲刺按预定方向发生，在定义的闪避窗口避开伤害，并恢复常规移动。 |
+| MVP-04 敌人追踪与攻击 | MVP-02 | `Scripts/Enemy/`、`Prefabs/Enemy.prefab` | 敌人追踪玩家，在范围内攻击并可造成伤害；死亡后停止行动。 |
+| MVP-05 单房间集成 | MVP-03、MVP-04 | `Scripts/Rooms/`、`Scenes/MvpCombat.unity` | 在一个房间里交战，玩家死亡或敌人全灭后进入对应结束状态。 |
+| MVP-06 卡槽与一次性卡牌 | 无 | `Scripts/Cards/`、`Scripts/Data/`、`Scripts/UI/`、`ScriptableObjects/MvpCard.asset`、`Prefabs/CardHud.prefab` | 槽位有容量上限；装备后显示；成功释放只消费一次；取消保留卡牌。 |
+| MVP-07 时停、选目标与释放演出 | MVP-02、MVP-05、MVP-06 | `Scripts/Core/`、`Scripts/Cards/`、`Scripts/UI/`、`Prefabs/CardHud.prefab`、`Animations/`；场景装配由 MVP-05 所有者合入 | 出牌期间战斗停止而 UI、选目标和指定演出继续；完成后卡牌生效并恢复战斗；取消、异常中断或房间卸载能恢复原时间倍率，无残留战斗输入。 |
+| MVP-08 集成试玩与回归 | MVP-05、MVP-07 | `Tests/`、`Docs/Tasks.md`、`Docs/Changelog.md`；缺陷修复交给所属模块 | 按完整流程实测移动、普攻、闪避、出牌、取消、恢复和战斗结束，记录制作人试玩反馈及缺陷。 |
+
+MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡牌和 HUD 资产。MVP-04 使用 MVP-02 定义的目标与伤害契约进行验证，独立于玩家或场景文件。策划未定的卡牌掉落与补充规则在原型中用预置卡牌满足试玩需求。
