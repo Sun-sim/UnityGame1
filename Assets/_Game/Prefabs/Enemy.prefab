@@ -89,6 +89,8 @@ MonoBehaviour:
   attackRange: 1.55
   attackInterval: 1
   attackDamage: 15
+  attackWindup: 0.3
+  windupBody: {fileID: 1006}
 --- !u!1 &1005
 GameObject:
   m_ObjectHideFlags: 0
