@@ -1,4 +1,5 @@
 using System;
+using FateRogue.Cards;
 using FateRogue.Combat;
 using FateRogue.Enemy;
 using FateRogue.GameplayCamera;
@@ -7,6 +8,7 @@ using FateRogue.Rooms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace FateRogue.Tests
 {
@@ -48,11 +50,35 @@ namespace FateRogue.Tests
             RoundOneSceneBuilder.SetReference(room, "player", player);
             RoundOneSceneBuilder.SetReference(room, "enemy", enemy);
             RoundOneSceneBuilder.SetReference(room, "enemyHealth", enemy.GetComponent<Health>());
+            WireCardHud(scene);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("单房间战斗场景保存失败。");
             AssetDatabase.SaveAssets();
             Debug.Log("[MVP-05] 已保存战斗场景：" + ScenePath);
+        }
+
+        public static void WireExistingScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath);
+            WireCardHud(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new InvalidOperationException("保存卡牌接线失败。");
+        }
+
+        private static void WireCardHud(Scene scene)
+        {
+            var room = UnityEngine.Object.FindFirstObjectByType<SingleCombatRoom>();
+            var enemy = UnityEngine.Object.FindFirstObjectByType<EnemyController>();
+            if (!room || !enemy || room.gameObject.scene != scene || enemy.gameObject.scene != scene)
+                throw new InvalidOperationException("当前战斗场景缺少房间或敌人。");
+
+            var cardPlay = UnityEngine.Object.FindFirstObjectByType<CardPlayController>();
+            if (!cardPlay || cardPlay.gameObject.scene != scene)
+                cardPlay = RoundOneSceneBuilder.InstantiatePrefab(Prefabs + "CardHud.prefab").GetComponent<CardPlayController>();
+
+            RoundOneSceneBuilder.SetReference(cardPlay, "enemyRoot", enemy.transform);
+            RoundOneSceneBuilder.SetReference(room, "cardPlay", cardPlay);
         }
     }
 }

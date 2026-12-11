@@ -1,3 +1,4 @@
+using FateRogue.Cards;
 using FateRogue.Combat;
 using FateRogue.Enemy;
 using FateRogue.Player;
@@ -18,6 +19,7 @@ namespace FateRogue.Rooms
         [SerializeField] private PlayerDamageReceiver player;
         [SerializeField] private EnemyController enemy;
         [SerializeField] private Health enemyHealth;
+        [SerializeField] private CardPlayController cardPlay;
 
         public Outcome State { get; private set; }
 
@@ -60,6 +62,8 @@ namespace FateRogue.Rooms
             enemy.SetTarget(null);
             player.GetComponent<PlayerCombat>().enabled = false;
             player.GetComponent<PlayerController>().enabled = false;
+            if (cardPlay)
+                cardPlay.enabled = false;
         }
 
         private void OnGUI()
@@ -70,7 +74,11 @@ namespace FateRogue.Rooms
             GUILayout.BeginArea(new Rect(12f, 12f, 330f, 112f), GUI.skin.box);
             GUILayout.Label($"玩家生命：{player.Health.CurrentHealth:0}　敌人生命：{enemyHealth.CurrentHealth:0}", label);
             if (State == Outcome.Fighting)
+            {
                 GUILayout.Label("移动：WASD / 方向键　攻击：左键　冲刺：空格", label);
+                if (cardPlay)
+                    GUILayout.Label("卡牌：1　瞄准敌人：左键　取消：Esc", label);
+            }
             else
                 GUILayout.Label(State == Outcome.Victory ? "战斗胜利" : "玩家阵亡", label);
             GUILayout.EndArea();

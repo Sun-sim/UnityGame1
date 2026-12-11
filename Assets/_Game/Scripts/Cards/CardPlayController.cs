@@ -64,21 +64,36 @@ namespace FateRogue.Cards
         private void SelectTarget(Vector2 pointer)
         {
             Camera camera = TargetCamera;
-            if (!camera || !camera.pixelRect.Contains(pointer)
-                || !Physics.Raycast(camera.ScreenPointToRay(pointer), out RaycastHit hit, camera.farClipPlane,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                || !hit.collider.transform.IsChildOf(enemyRoot))
+            if (!camera || !camera.pixelRect.Contains(pointer))
                 return;
 
-            var target = hit.collider.GetComponentInParent<IDamageable>();
+            Collider collider = FindTargetCollider(camera.ScreenPointToRay(pointer), camera.farClipPlane);
+            if (!collider)
+                return;
+
+            var target = collider.GetComponentInParent<IDamageable>();
             if (target is not MonoBehaviour behaviour || !behaviour.isActiveAndEnabled
                 || !behaviour.transform.IsChildOf(enemyRoot))
                 return;
 
             confirmedTarget = target;
-            hitbox = hit.collider;
+            hitbox = collider;
             highlightStarted = Time.unscaledTimeAsDouble;
             StateChanged?.Invoke();
+        }
+
+        private Collider FindTargetCollider(Ray ray, float maxDistance)
+        {
+            bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, maxDistance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (hitSomething && hit.collider.transform.IsChildOf(enemyRoot))
+                return hit.collider;
+
+            // The greybox uses the controller bounds as its selection volume when moving capsule queries miss it.
+            var controller = enemyRoot.GetComponent<CharacterController>();
+            float visibleDistance = hitSomething ? hit.distance : maxDistance;
+            return controller && controller.enabled && controller.bounds.IntersectRay(ray, out float distance)
+                && distance <= visibleDistance ? controller : null;
         }
 
         private void LateUpdate()

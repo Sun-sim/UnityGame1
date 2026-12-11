@@ -5,6 +5,7 @@ using FateRogue.Combat;
 using FateRogue.Core;
 using FateRogue.Enemy;
 using FateRogue.Player;
+using FateRogue.Rooms;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -26,6 +27,13 @@ namespace FateRogue.Tests
             if (!Application.isBatchMode)
                 EditorApplication.ExecuteMenuItem("Window/General/Game");
             SessionState.SetInt(RunState, 1);
+            EditorApplication.EnterPlaymode();
+        }
+
+        public static void RunInRoom()
+        {
+            EditorSceneManager.OpenScene(MvpCombatSceneBuilder.ScenePath);
+            SessionState.SetInt(RunState, 3);
             EditorApplication.EnterPlaymode();
         }
 
@@ -68,7 +76,7 @@ namespace FateRogue.Tests
                     }
 
                     EditorApplication.update += EnforceTimeout;
-                    runner.StartCoroutine(Verify());
+                    runner.StartCoroutine(Verify(run == 3 ? CheckRoom() : Check()));
                 }
                 else if (state == PlayModeStateChange.EnteredEditMode)
                 {
@@ -78,9 +86,8 @@ namespace FateRogue.Tests
             };
         }
 
-        private static IEnumerator Verify()
+        private static IEnumerator Verify(IEnumerator check)
         {
-            IEnumerator check = Check();
             while (true)
             {
                 object next;
@@ -104,6 +111,56 @@ namespace FateRogue.Tests
             SessionState.SetInt(RunState, 2);
             Debug.Log("[MVP-07] ALL CHECKS PASSED");
             EditorApplication.ExitPlaymode();
+        }
+
+        private static IEnumerator CheckRoom()
+        {
+            var settings = InputSystem.settings;
+            var oldFocus = settings.editorInputBehaviorInPlayMode;
+            var oldBackground = settings.backgroundBehavior;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                yield return new WaitForFixedUpdate();
+                yield return null;
+                var room = Object.FindFirstObjectByType<SingleCombatRoom>();
+                var play = Object.FindFirstObjectByType<CardPlayController>();
+                var enemy = Object.FindFirstObjectByType<EnemyController>();
+                Require(room && play && enemy && Camera.main, "战斗场景缺少卡牌接线");
+                var slots = play.GetComponent<CardSlots>();
+                var health = enemy.GetComponent<Health>();
+                var card = slots.GetCard(0);
+                Require(card && health.CurrentHealth > card.Damage, "初始卡槽或敌人配置错误");
+                Require(health.TryApplyDamage(health.CurrentHealth - card.Damage), "无法准备致死卡牌场景");
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit1));
+                yield return null;
+                yield return null;
+                Require(play.IsPlaying && Time.timeScale == 0f, "真实战斗场景未进入卡牌时停");
+                var controller = enemy.GetComponent<CharacterController>();
+                Physics.SyncTransforms();
+                Vector3 center = enemy.transform.TransformPoint(controller.center);
+                Vector3 target = Camera.main.WorldToScreenPoint(center);
+                Require(target.z > 0f && Camera.main.pixelRect.Contains(target), "敌人不在测试视口内");
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(target.x, target.y) }.WithButton(MouseButton.Left));
+                yield return null;
+                yield return null;
+                Require(play.HighlightedCollider, $"左键未触发高亮。鼠标 {mouse.position.ReadValue()}，目标 {target}，视口 {Camera.main.pixelRect}");
+                yield return new WaitForSecondsRealtime(0.75f);
+                Require(health.IsDead && room.State == SingleCombatRoom.Outcome.Victory, "卡牌击杀未触发战斗胜利");
+                Require(!play.enabled && !play.IsPlaying && !slots.GetCard(0) && Time.timeScale == 1f,
+                    "终局未关闭选牌、消耗卡牌或恢复时间");
+                Debug.Log("[MVP-07] 实际战斗场景时停、卡牌击杀与恢复通过");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(mouse);
+                InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = oldBackground;
+                settings.editorInputBehaviorInPlayMode = oldFocus;
+            }
         }
 
         private static IEnumerator Check()
