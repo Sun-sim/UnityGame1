@@ -192,6 +192,7 @@ GameObject:
   - component: {fileID: 7594590440390868159}
   - component: {fileID: 4112974114209114417}
   - component: {fileID: 6217002603893265186}
+  - component: {fileID: 6217002603893265188}
   - component: {fileID: 6217002603893265187}
   m_Layer: 0
   m_Name: Player
@@ -280,6 +281,20 @@ MonoBehaviour:
   dashDuration: 0.18
   dashCooldown: 0.55
   invulnerabilityDuration: 0.14
+--- !u!114 &6217002603893265188
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8640134443692265368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a206ca115e548369a97c63a2528bf63, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Player.PlayerAttackFeedback
+  swingMaterial: {fileID: 2100000, guid: cd78b8e938dc45a0814131feec8da186, type: 2}
+  hitMaterial: {fileID: 2100000, guid: 760743adb01d4f43ab5977f7e192baf7, type: 2}
 --- !u!114 &6217002603893265187
 MonoBehaviour:
   m_ObjectHideFlags: 0
