@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3806284626563304009}
   - component: {fileID: 2172341728892266715}
   - component: {fileID: 6381393413517024869}
+  - component: {fileID: 6310574413740983650}
   m_Layer: 0
   m_Name: CardHud
   m_TagString: Untagged
@@ -115,6 +116,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FateRogue.UI.CardHud
   cardSlots: {fileID: 2172341728892266715}
   slotLabels: {fileID: 5220197581180710948}
+  cardPlay: {fileID: 6310574413740983650}
+--- !u!114 &6310574413740983650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4375869327614672025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29ea104d71644fc0a74cd037db924217, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Cards.CardPlayController
+  enemyRoot: {fileID: 0}
+  targetCamera: {fileID: 0}
+  highlightDuration: 0.25
 --- !u!1 &6021146523727574278
 GameObject:
   m_ObjectHideFlags: 0
@@ -153,7 +170,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 24, y: 24}
-  m_SizeDelta: {x: 275, y: 84}
+  m_SizeDelta: {x: 320, y: 84}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &6175339064095526300
 CanvasRenderer:
