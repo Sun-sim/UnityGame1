@@ -44,3 +44,9 @@
 ```powershell
 & 'D:\unity\unity6\Editor\Unity.exe' -batchmode -force-d3d11 -projectPath (Get-Location).Path -logFile 'Logs/MvpCombat-PlayMode.log' -executeMethod FateRogue.Tests.MvpCombatPlayModeCheck.BuildAndRun
 ```
+
+## 第三轮 · 战斗房间内出牌
+
+`MvpCombat.unity` 预置一张 25 点伤害卡。按 `1` 进入时停，左键点击敌人，短暂高亮后结算。选择和高亮期间都可用 `Esc` 取消。卡牌结算通过 `IDamageable`，击杀交给现有房间胜负处理。房间终局关闭出牌控制。
+
+`CardSlots` 持有 `IWorldPause` 句柄，`WorldPause` 在最后一个句柄释放时恢复原时间倍率。`CardPlayController` 用不缩放时间推进高亮，到较晚的 `LateUpdate` 才结束暂停，使同一帧的左键仍受普通攻击门控。`CardHud` 根据状态事件更新提示，独立绘制高亮。
