@@ -21,6 +21,7 @@ namespace FateRogue.Player
         private readonly HashSet<IDamageable> hitTargets = new();
         private PlayerController controller;
         private PlayerDamageReceiver receiver;
+        private PlayerAttackFeedback feedback;
         private Vector3 dashDirection;
         private double dashMoveTime;
         private double dashEndTime;
@@ -40,6 +41,7 @@ namespace FateRogue.Player
         {
             controller = GetComponent<PlayerController>();
             receiver = GetComponent<PlayerDamageReceiver>();
+            feedback = GetComponent<PlayerAttackFeedback>();
         }
 
         private void OnDisable()
@@ -55,6 +57,8 @@ namespace FateRogue.Player
             nextAttackTime = Time.time + attackCooldown;
             Vector3 origin = transform.position + Vector3.up;
             Vector3 forward = transform.forward;
+            if (feedback)
+                feedback.PlaySwing(origin, forward, attackRange, attackArc);
             float minimumDot = Mathf.Cos(attackArc * 0.5f * Mathf.Deg2Rad);
             hitTargets.Clear();
 
@@ -68,8 +72,16 @@ namespace FateRogue.Player
                     continue;
 
                 IDamageable target = collider.GetComponentInParent<IDamageable>();
-                if (target != null && target != (IDamageable)receiver && hitTargets.Add(target))
-                    target.TryApplyDamage(attackDamage);
+                if (target == null || target == (IDamageable)receiver || !hitTargets.Add(target))
+                    continue;
+
+                Vector3 hitPosition = collider.bounds.center;
+                Vector3 toCenter = hitPosition - origin;
+                if (feedback && collider.Raycast(new Ray(origin, toCenter), out RaycastHit hit, toCenter.magnitude))
+                    hitPosition = hit.point;
+
+                if (target.TryApplyDamage(attackDamage) && feedback)
+                    feedback.PlayHit(hitPosition);
             }
 
             return true;
