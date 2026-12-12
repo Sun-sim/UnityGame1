@@ -66,6 +66,13 @@
 
 主程维护场景、装配脚本与共享验收。沿用上方 DX11 命令，按需替换 `-executeMethod` 和日志文件名，依次执行 `FateRogue.Tests.MvpCombatPlayModeCheck.BuildAndRun`、`FateRogue.Tests.Mvp07PlayModeCheck.RunInRoom`、`FateRogue.Tests.EnemyKayKitPlayModeCheck.Run`、`FateRogue.Tests.Mvp07PlayModeCheck.Run`。敌人动作专项会在测试期间清空侧翼目标，卡牌房间用例仅在测试中补充卡牌。
 
+## 群战追踪和命中
+
+- `EnemyController.GetChaseDirection` 只在追踪时读取同一房间中的存活同伴，根据碰撞半径和相对方向避让。攻击期间仍锁定位置和方向。当前按小规模房间设计。
+- `PlayerCombat.TryAttack` 按受伤对象去重，普攻每挥一次产生一次弧光，每个接受伤害的对象各产生一次闪光。
+- `CardPlayController.SelectTarget` 同步物理位置后执行单次射线查询。首个实体必须归属指定层级内的有效敌人。高亮期间保持目标身份，失效时取消。当前只支持带 `EnemyController` 和 `Health` 的单体敌人。
+- DX11 专项入口依次为 `FateRogue.Tests.EnemySpacingPlayModeCheck.Run`、`FateRogue.Tests.PlayerGroupAttackPlayModeCheck.Run`、`FateRogue.Tests.CardGroupTargetingPlayModeCheck.Run`。
+
 ## KayKit 战斗表现
 
 敌人进入前摇时记录正前方。前摇、挥击和收招期间跳过追踪与转向。前摇结束时，`EnemyController.ResolveSwing` 按当前位置复查 1.55 米距离和锁定方向左右各 60° 的扇形，命中时尝试造成一次 15 点伤害。未命中也要收招。`EnemyVisual.AttackRecoveryDuration` 由攻击片段命中点到片尾的时长决定，替换模型动画时需复测。两次攻击开始至少相隔 1 秒。
