@@ -1,6 +1,7 @@
 using System;
 using FateRogue.Combat;
 using FateRogue.Core;
+using FateRogue.Enemy;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,7 +19,7 @@ namespace FateRogue.Cards
 
         private CardSlots slots;
         private CardSlots.PlayRequest request;
-        private IDamageable confirmedTarget;
+        private Health confirmedTarget;
         private Collider hitbox;
         private double highlightStarted;
         private bool cancelRequested;
@@ -57,7 +58,7 @@ namespace FateRogue.Cards
             }
 
             var mouse = Mouse.current;
-            if (confirmedTarget == null && mouse != null && mouse.leftButton.wasPressedThisFrame)
+            if (ReferenceEquals(confirmedTarget, null) && mouse != null && mouse.leftButton.wasPressedThisFrame)
                 SelectTarget(mouse.position.ReadValue());
         }
 
@@ -67,33 +68,36 @@ namespace FateRogue.Cards
             if (!camera || !camera.pixelRect.Contains(pointer))
                 return;
 
-            Collider collider = FindTargetCollider(camera.ScreenPointToRay(pointer), camera.farClipPlane);
-            if (!collider)
+            // 时停期间没有下一次物理步。先同步移动，再让最近的实体挡住后方目标。
+            Physics.SyncTransforms();
+            Ray ray = camera.ScreenPointToRay(pointer);
+            float distance = (camera.farClipPlane - camera.nearClipPlane)
+                / Vector3.Dot(ray.direction, camera.transform.forward);
+            if (!Physics.Raycast(ray, out RaycastHit hit, distance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return;
 
-            var target = collider.GetComponentInParent<IDamageable>();
-            if (target is not MonoBehaviour behaviour || !behaviour.isActiveAndEnabled
-                || !behaviour.transform.IsChildOf(enemyRoot))
+            Health target = GetLiveTarget(hit.collider);
+            if (!target)
                 return;
 
             confirmedTarget = target;
-            hitbox = collider;
+            hitbox = hit.collider;
             highlightStarted = Time.unscaledTimeAsDouble;
             StateChanged?.Invoke();
         }
 
-        private Collider FindTargetCollider(Ray ray, float maxDistance)
+        private Health GetLiveTarget(Collider collider)
         {
-            bool hitSomething = Physics.Raycast(ray, out RaycastHit hit, maxDistance,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-            if (hitSomething && hit.collider.transform.IsChildOf(enemyRoot))
-                return hit.collider;
+            if (!collider || !collider.enabled || !collider.gameObject.activeInHierarchy || !enemyRoot)
+                return null;
 
-            // The greybox uses the controller bounds as its selection volume when moving capsule queries miss it.
-            var controller = enemyRoot.GetComponent<CharacterController>();
-            float visibleDistance = hitSomething ? hit.distance : maxDistance;
-            return controller && controller.enabled && controller.bounds.IntersectRay(ray, out float distance)
-                && distance <= visibleDistance ? controller : null;
+            var enemy = collider.GetComponentInParent<EnemyController>();
+            if (!enemy || !enemy.isActiveAndEnabled || !enemy.transform.IsChildOf(enemyRoot))
+                return null;
+
+            var health = enemy.GetComponent<Health>();
+            return health && health.isActiveAndEnabled && !health.IsDead ? health : null;
         }
 
         private void LateUpdate()
@@ -107,11 +111,10 @@ namespace FateRogue.Cards
                 return;
             }
 
-            if (confirmedTarget == null)
+            if (ReferenceEquals(confirmedTarget, null))
                 return;
 
-            if (!hitbox || !hitbox.enabled || !hitbox.gameObject.activeInHierarchy
-                || confirmedTarget is not MonoBehaviour behaviour || !behaviour || !behaviour.isActiveAndEnabled)
+            if (!confirmedTarget || GetLiveTarget(hitbox) != confirmedTarget)
                 Finish(null);
             else if (HighlightProgress >= 1f)
                 Finish(confirmedTarget);
