@@ -12,35 +12,35 @@ namespace FateRogue.Enemy
         [SerializeField, Min(0.01f)] private float attackInterval = 1f;
         [SerializeField, Min(0.01f)] private float attackDamage = 15f;
         [SerializeField, Min(0.01f)] private float attackWindup = 0.3f;
-        [SerializeField] private Transform windupBody;
+        [SerializeField] private EnemyVisual visual;
 
         private CharacterController characterController;
         private Health health;
         private Transform target;
         private IDamageable targetDamageable;
         private double nextAttackTime;
+        private double windupStartedAt;
         private double? windupEndsAt;
-        private Vector3 restingBodyPosition;
-        private Vector3 restingBodyScale;
 
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
             health = GetComponent<Health>();
-
-            if (windupBody)
-            {
-                restingBodyPosition = windupBody.localPosition;
-                restingBodyScale = windupBody.localScale;
-            }
         }
 
-        private void OnEnable() => health.Died += CancelWindup;
+        private void OnEnable() => health.Died += OnDied;
 
         private void OnDisable()
         {
-            health.Died -= CancelWindup;
+            health.Died -= OnDied;
             CancelWindup();
+        }
+
+        private void OnDied()
+        {
+            windupEndsAt = null;
+            if (visual)
+                visual.Die();
         }
 
         public void SetTarget(Transform newTarget)
@@ -70,9 +70,15 @@ namespace FateRogue.Enemy
             if (windupEndsAt.HasValue)
             {
                 if (now < windupEndsAt.Value)
+                {
+                    if (visual)
+                        visual.ShowWindup((float)((now - windupStartedAt) / (windupEndsAt.Value - windupStartedAt)));
                     return;
+                }
 
-                CancelWindup();
+                windupEndsAt = null;
+                if (visual)
+                    visual.ShowSwing();
                 if (IsInAttackRange())
                     targetDamageable.TryApplyDamage(attackDamage);
                 return;
@@ -88,33 +94,30 @@ namespace FateRogue.Enemy
             characterController.SimpleMove(inAttackRange ? Vector3.zero : direction * moveSpeed);
 
             // Movement can invoke collision callbacks before returning.
-            if (!CanAct() || !HasTarget() || now < nextAttackTime || !IsInAttackRange())
+            if (!CanAct() || !HasTarget())
+                return;
+
+            if (visual)
+            {
+                Vector3 velocity = characterController.velocity;
+                visual.Follow(velocity.x * velocity.x + velocity.z * velocity.z > 0.01f);
+            }
+
+            if (now < nextAttackTime || !IsInAttackRange())
                 return;
 
             nextAttackTime = now + attackInterval;
+            windupStartedAt = now;
             windupEndsAt = now + Mathf.Max(0.01f, attackWindup);
-            if (windupBody)
-            {
-                // 蓄力时压低身体，保持灰盒模型的底部贴地。
-                const float crouchHeight = 0.7f;
-                windupBody.localScale = Vector3.Scale(restingBodyScale, new Vector3(1.15f, crouchHeight, 1.15f));
-                Vector3 position = restingBodyPosition;
-                position.y += restingBodyScale.y * (crouchHeight - 1f) * 0.5f;
-                windupBody.localPosition = position;
-            }
+            if (visual)
+                visual.ShowWindup(0f);
         }
 
         private void CancelWindup()
         {
-            if (!windupEndsAt.HasValue)
-                return;
-
             windupEndsAt = null;
-            if (windupBody)
-            {
-                windupBody.localPosition = restingBodyPosition;
-                windupBody.localScale = restingBodyScale;
-            }
+            if (visual)
+                visual.ResetPose();
         }
 
         private bool CanAct() => isActiveAndEnabled && Time.timeScale > 0f && !health.IsDead;
