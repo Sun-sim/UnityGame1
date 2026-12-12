@@ -165,6 +165,12 @@ namespace FateRogue.Tests
 
         private static IEnumerator Check()
         {
+            // 批处理没有聚焦的 Game 视图，与真实房间用例使用相同的输入路由。
+            var settings = InputSystem.settings;
+            var oldFocus = settings.editorInputBehaviorInPlayMode;
+            var oldBackground = settings.backgroundBehavior;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             var keyboard = InputSystem.AddDevice<Keyboard>();
             var mouse = InputSystem.AddDevice<Mouse>();
             float initialScale = Time.timeScale;
@@ -218,7 +224,8 @@ namespace FateRogue.Tests
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit1, Key.D));
                 yield return null;
                 yield return null;
-                Require(Time.timeScale == 0f && play.IsPlaying && label.text.Contains("左键选择敌人"), "1 did not pause and prompt");
+                Require(Time.timeScale == 0f && play.IsPlaying && label.text.Contains("左键选择敌人"),
+                    $"选牌未时停或未显示提示，倍率 {Time.timeScale}，选牌 {play.IsPlaying}，提示 {label.text}");
                 startEnemy = enemy.transform.position;
                 startPlayer = player.transform.position;
                 float frozenPlayerHealth = playerHealth.CurrentHealth;
@@ -320,6 +327,8 @@ namespace FateRogue.Tests
             {
                 InputSystem.RemoveDevice(mouse);
                 InputSystem.RemoveDevice(keyboard);
+                settings.backgroundBehavior = oldBackground;
+                settings.editorInputBehaviorInPlayMode = oldFocus;
                 Time.timeScale = initialScale;
             }
         }
