@@ -14,7 +14,7 @@ namespace FateRogue.Enemy
         [SerializeField] private AnimationClip death;
         [SerializeField, Range(0.01f, 0.99f)] private float impactPoint = 0.5f;
 
-        private enum Pose { Idle, Walk, Windup, Swing, Dead }
+        private enum Pose { Idle, Walk, Attack, Dead }
 
         private PlayableGraph graph;
         private AnimationMixerPlayable mixer;
@@ -24,6 +24,8 @@ namespace FateRogue.Enemy
         private AnimationClipPlayable deathPlayable;
         private Pose pose;
         private double poseStartedAt;
+
+        internal float AttackRecoveryDuration => attack.length * (1f - impactPoint);
 
         private void OnEnable()
         {
@@ -49,9 +51,6 @@ namespace FateRogue.Enemy
 
         internal void Follow(bool moving)
         {
-            if (pose == Pose.Swing)
-                return;
-
             Pose next = moving ? Pose.Walk : Pose.Idle;
             if (pose != next)
                 StartPose(next);
@@ -59,15 +58,14 @@ namespace FateRogue.Enemy
 
         internal void ShowWindup(float progress)
         {
-            if (pose != Pose.Windup)
-                StartPose(Pose.Windup);
+            pose = Pose.Attack;
             Sample(attackPlayable, 2, attack.length * impactPoint * Mathf.Clamp01(progress));
         }
 
-        internal void ShowSwing()
+        internal void ShowRecovery(float elapsed)
         {
-            StartPose(Pose.Swing);
-            Sample(attackPlayable, 2, attack.length * impactPoint);
+            pose = Pose.Attack;
+            Sample(attackPlayable, 2, attack.length * impactPoint + elapsed);
         }
 
         internal void ResetPose()
@@ -86,7 +84,7 @@ namespace FateRogue.Enemy
 
         private void LateUpdate()
         {
-            if (Time.timeScale <= 0f || pose == Pose.Windup)
+            if (Time.timeScale <= 0f || pose == Pose.Attack)
                 return;
 
             float elapsed = (float)(Time.timeAsDouble - poseStartedAt);
@@ -94,13 +92,6 @@ namespace FateRogue.Enemy
             {
                 case Pose.Walk:
                     Sample(walkPlayable, 1, Mathf.Repeat(elapsed, walk.length));
-                    break;
-                case Pose.Swing:
-                    float time = attack.length * impactPoint + elapsed;
-                    if (time < attack.length)
-                        Sample(attackPlayable, 2, time);
-                    else
-                        ResetPose();
                     break;
                 case Pose.Dead:
                     Sample(deathPlayable, 3, Mathf.Min(elapsed, death.length));

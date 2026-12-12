@@ -9,9 +9,10 @@ namespace FateRogue.Enemy
     {
         [SerializeField, Min(0f)] private float moveSpeed = 2.5f;
         [SerializeField, Min(0.01f)] private float attackRange = 1.55f;
-        [SerializeField, Min(0.01f)] private float attackInterval = 1f;
+        [SerializeField, Min(1f)] private float attackInterval = 1f;
         [SerializeField, Min(0.01f)] private float attackDamage = 15f;
         [SerializeField, Min(0.01f)] private float attackWindup = 0.3f;
+        [SerializeField, Range(0f, 360f)] private float attackAngle = 120f;
         [SerializeField] private EnemyVisual visual;
 
         private CharacterController characterController;
@@ -21,6 +22,8 @@ namespace FateRogue.Enemy
         private double nextAttackTime;
         private double windupStartedAt;
         private double? windupEndsAt;
+        private double? recoveryStartedAt;
+        private Vector3 attackForward;
 
         private void Awake()
         {
@@ -33,12 +36,13 @@ namespace FateRogue.Enemy
         private void OnDisable()
         {
             health.Died -= OnDied;
-            CancelWindup();
+            CancelAttack();
         }
 
         private void OnDied()
         {
             windupEndsAt = null;
+            recoveryStartedAt = null;
             if (visual)
                 visual.Die();
         }
@@ -49,7 +53,7 @@ namespace FateRogue.Enemy
                 newTarget = null;
 
             if (!newTarget || newTarget != target)
-                CancelWindup();
+                CancelAttack();
 
             target = newTarget;
             targetDamageable = target ? target.GetComponent<IDamageable>() : null;
@@ -59,7 +63,7 @@ namespace FateRogue.Enemy
         {
             if (!HasTarget())
             {
-                CancelWindup();
+                CancelAttack();
                 return;
             }
 
@@ -76,16 +80,23 @@ namespace FateRogue.Enemy
                     return;
                 }
 
-                windupEndsAt = null;
-                if (visual)
-                    visual.ShowSwing();
-                if (IsInAttackRange())
-                    targetDamageable.TryApplyDamage(attackDamage);
+                ResolveSwing(now);
                 return;
             }
 
+            if (recoveryStartedAt.HasValue)
+            {
+                float elapsed = (float)(now - recoveryStartedAt.Value);
+                if (visual && elapsed < visual.AttackRecoveryDuration)
+                {
+                    visual.ShowRecovery(elapsed);
+                    return;
+                }
+                recoveryStartedAt = null;
+            }
+
             Vector3 offset = target.position - transform.position;
-            bool inAttackRange = offset.sqrMagnitude <= attackRange * attackRange;
+            bool inAttackRange = IsInAttackRange(offset);
             offset.y = 0f;
             Vector3 direction = offset.normalized;
             if (direction != Vector3.zero)
@@ -103,19 +114,38 @@ namespace FateRogue.Enemy
                 visual.Follow(velocity.x * velocity.x + velocity.z * velocity.z > 0.01f);
             }
 
-            if (now < nextAttackTime || !IsInAttackRange())
+            if (now < nextAttackTime || !IsInAttackRange(target.position - transform.position))
                 return;
 
-            nextAttackTime = now + attackInterval;
+            attackForward = transform.forward;
+            nextAttackTime = now + Mathf.Max(1f, attackInterval);
             windupStartedAt = now;
             windupEndsAt = now + Mathf.Max(0.01f, attackWindup);
             if (visual)
                 visual.ShowWindup(0f);
         }
 
-        private void CancelWindup()
+        private void ResolveSwing(double now)
         {
             windupEndsAt = null;
+            recoveryStartedAt = now;
+            if (visual)
+                visual.ShowRecovery(0f);
+
+            Vector3 offset = target.position - transform.position;
+            if (!IsInAttackRange(offset))
+                return;
+
+            offset.y = 0f;
+            float minimumDot = Mathf.Cos(attackAngle * 0.5f * Mathf.Deg2Rad);
+            if (offset.sqrMagnitude <= Mathf.Epsilon || Vector3.Dot(attackForward, offset.normalized) >= minimumDot)
+                targetDamageable.TryApplyDamage(attackDamage);
+        }
+
+        private void CancelAttack()
+        {
+            windupEndsAt = null;
+            recoveryStartedAt = null;
             if (visual)
                 visual.ResetPose();
         }
@@ -125,7 +155,6 @@ namespace FateRogue.Enemy
         private bool HasTarget() => target && target.gameObject.activeInHierarchy && targetDamageable != null
             && (targetDamageable is not Object damageableObject || damageableObject);
 
-        private bool IsInAttackRange() =>
-            (target.position - transform.position).sqrMagnitude <= attackRange * attackRange;
+        private bool IsInAttackRange(Vector3 offset) => offset.sqrMagnitude <= attackRange * attackRange;
     }
 }
