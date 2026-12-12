@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Linq;
 using FateRogue.Cards;
 using FateRogue.Combat;
 using FateRogue.Core;
@@ -128,31 +129,49 @@ namespace FateRogue.Tests
                 yield return null;
                 var room = Object.FindFirstObjectByType<SingleCombatRoom>();
                 var play = Object.FindFirstObjectByType<CardPlayController>();
-                var enemy = Object.FindFirstObjectByType<EnemyController>();
-                Require(room && play && enemy && Camera.main, "战斗场景缺少卡牌接线");
+                Require(room && play && room.AliveEnemyCount == 3 && Camera.main, "战斗场景缺少三敌或卡牌接线");
                 var slots = play.GetComponent<CardSlots>();
-                var health = enemy.GetComponent<Health>();
                 var card = slots.GetCard(0);
-                Require(card && health.CurrentHealth > card.Damage, "初始卡槽或敌人配置错误");
-                Require(health.TryApplyDamage(health.CurrentHealth - card.Damage), "无法准备致死卡牌场景");
-                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit1));
-                yield return null;
-                yield return null;
-                Require(play.IsPlaying && Time.timeScale == 0f, "真实战斗场景未进入卡牌时停");
-                var controller = enemy.GetComponent<CharacterController>();
-                Physics.SyncTransforms();
-                Vector3 center = enemy.transform.TransformPoint(controller.center);
-                Vector3 target = Camera.main.WorldToScreenPoint(center);
-                Require(target.z > 0f && Camera.main.pixelRect.Contains(target), "敌人不在测试视口内");
-                InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(target.x, target.y) }.WithButton(MouseButton.Left));
-                yield return null;
-                yield return null;
-                Require(play.HighlightedCollider, $"左键未触发高亮。鼠标 {mouse.position.ReadValue()}，目标 {target}，视口 {Camera.main.pixelRect}");
-                yield return new WaitForSecondsRealtime(0.75f);
-                Require(health.IsDead && room.State == SingleCombatRoom.Outcome.Victory, "卡牌击杀未触发战斗胜利");
+                Require(card, "开局未预置卡牌");
+                // 仅测试中补牌，依次验证右、中、左三只移动目标与末次击杀。
+                foreach (int index in new[] { 2, 0, 1 })
+                {
+                    var enemy = room.Enemies[index];
+                    var health = enemy.GetComponent<Health>();
+                    Require(health.TryApplyDamage(health.CurrentHealth - card.Damage), "无法准备致死卡牌场景");
+                    int before = room.AliveEnemyCount;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Digit1));
+                    yield return null;
+                    yield return null;
+                    Require(play.IsPlaying && Time.timeScale == 0f, "真实战斗场景未进入卡牌时停");
+                    var frozen = room.Enemies.Select(e => e.transform.position).ToArray();
+                    yield return new WaitForSecondsRealtime(0.1f);
+                    for (int i = 0; i < frozen.Length; i++)
+                        Require(frozen[i] == room.Enemies[i].transform.position, $"选牌时敌人 {i + 1} 仍在移动");
+                    var controller = enemy.GetComponent<CharacterController>();
+                    Physics.SyncTransforms();
+                    Vector3 center = enemy.transform.TransformPoint(controller.center);
+                    Vector3 target = Camera.main.WorldToScreenPoint(center);
+                    Require(target.z > 0f && Camera.main.pixelRect.Contains(target), $"敌人 {index + 1} 不在测试视口内");
+                    InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(target.x, target.y) }.WithButton(MouseButton.Left));
+                    yield return null;
+                    yield return null;
+                    Require(play.HighlightedCollider == controller, $"未高亮指定的敌人 {index + 1}，目标 {target}，视口 {Camera.main.pixelRect}");
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(target.x, target.y) });
+                    double deadline = Time.realtimeSinceStartupAsDouble + 2;
+                    while (play.IsPlaying && Time.realtimeSinceStartupAsDouble < deadline)
+                        yield return null;
+                    Require(health.IsDead && room.AliveEnemyCount == before - 1 && !play.IsPlaying
+                        && !slots.GetCard(0) && Time.timeScale == 1f, "卡牌击杀、消耗、存活计数或时停恢复异常");
+                    if (before > 1)
+                        Require(room.State == SingleCombatRoom.Outcome.Fighting && play.enabled && slots.TryEquip(card),
+                            "卡牌击杀单只敌人后未能继续战斗或补充测试卡牌");
+                }
+                Require(room.State == SingleCombatRoom.Outcome.Victory, "卡牌击杀最后一只敌人未触发战斗胜利");
                 Require(!play.enabled && !play.IsPlaying && !slots.GetCard(0) && Time.timeScale == 1f,
                     "终局未关闭选牌、消耗卡牌或恢复时间");
-                Debug.Log("[MVP-07] 实际战斗场景时停、卡牌击杀与恢复通过");
+                Debug.Log("[MVP-07] 三敌时停、依次选中右中左、逐次消耗与末次卡牌击杀胜利通过");
             }
             finally
             {

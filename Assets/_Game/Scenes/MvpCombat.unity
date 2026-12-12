@@ -275,7 +275,7 @@ PrefabInstance:
     - target: {fileID: 6310574413740983650, guid: 034628db85a18aa4a8ed51c5fb21dcf3, type: 3}
       propertyPath: enemyRoot
       value: 
-      objectReference: {fileID: 1631854978}
+      objectReference: {fileID: 530287167}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -434,8 +434,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Rooms.SingleCombatRoom
   player: {fileID: 793916448}
-  enemy: {fileID: 1631854977}
-  enemyHealth: {fileID: 1631854976}
+  enemyPrefab: {fileID: 1004, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
+  spawnOffsets:
+  - {x: 0, y: 0, z: 4}
+  - {x: -5, y: 0, z: 1.5}
+  - {x: 6, y: 0, z: 2}
   cardPlay: {fileID: 233073459}
 --- !u!4 &530287167
 Transform:
@@ -903,90 +906,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1631854975
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 1000, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_Name
-      value: Enemy
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
---- !u!114 &1631854976 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1003, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-  m_PrefabInstance: {fileID: 1631854975}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 17d8d23af4d3486089132057f70ec6d4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Combat.Health
---- !u!114 &1631854977 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1004, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-  m_PrefabInstance: {fileID: 1631854975}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5fe948d62fa047b3b79b4ea56341036c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Enemy.EnemyController
---- !u!4 &1631854978 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1001, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
-  m_PrefabInstance: {fileID: 1631854975}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1641556553
 GameObject:
   m_ObjectHideFlags: 0
@@ -1216,7 +1135,6 @@ SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
   - {fileID: 793916447}
-  - {fileID: 1631854975}
   - {fileID: 10044522}
   - {fileID: 924574428}
   - {fileID: 397481993}

@@ -1,6 +1,5 @@
 using System;
 using FateRogue.Cards;
-using FateRogue.Combat;
 using FateRogue.Enemy;
 using FateRogue.GameplayCamera;
 using FateRogue.Player;
@@ -28,13 +27,10 @@ namespace FateRogue.Tests
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var player = RoundOneSceneBuilder.InstantiatePrefab(Prefabs + "Player.prefab").GetComponent<PlayerDamageReceiver>();
-            var enemy = RoundOneSceneBuilder.InstantiatePrefab(Prefabs + "Enemy.prefab").GetComponent<EnemyController>();
             var camera = RoundOneSceneBuilder.InstantiatePrefab(Prefabs + "GameplayCamera.prefab").GetComponent<GameplayCameraFollow>();
-            if (!player || !enemy || !camera)
-                throw new InvalidOperationException("单房间战斗场景缺少玩家、敌人或摄像机组件。");
+            if (!player || !camera)
+                throw new InvalidOperationException("战斗场景缺少玩家或摄像机组件。");
 
-            enemy.transform.position = new Vector3(0f, 0f, 4f);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(enemy.transform);
             RoundOneSceneBuilder.SetReference(camera, "target", player.transform);
             RoundOneSceneBuilder.MakeBox("Ground", new Vector3(0f, -0.5f, 0f), new Vector3(18f, 1f, 18f));
             RoundOneSceneBuilder.MakeBox("North Wall", new Vector3(0f, 0.4f, 9f), new Vector3(18f, 0.8f, 0.4f));
@@ -48,9 +44,7 @@ namespace FateRogue.Tests
 
             var room = new GameObject("Combat Room").AddComponent<SingleCombatRoom>();
             RoundOneSceneBuilder.SetReference(room, "player", player);
-            RoundOneSceneBuilder.SetReference(room, "enemy", enemy);
-            RoundOneSceneBuilder.SetReference(room, "enemyHealth", enemy.GetComponent<Health>());
-            WireCardHud(scene);
+            WireCombat(scene);
             WireDungeon(scene);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -62,10 +56,10 @@ namespace FateRogue.Tests
         public static void WireExistingScene()
         {
             var scene = EditorSceneManager.OpenScene(ScenePath);
-            WireCardHud(scene);
+            WireCombat(scene);
             WireDungeon(scene);
             if (!EditorSceneManager.SaveScene(scene))
-                throw new InvalidOperationException("保存卡牌接线失败。");
+                throw new InvalidOperationException("保存战斗房间接线失败。");
         }
 
         private static void WireDungeon(Scene scene)
@@ -84,18 +78,19 @@ namespace FateRogue.Tests
             EditorSceneManager.MarkSceneDirty(scene);
         }
 
-        private static void WireCardHud(Scene scene)
+        private static void WireCombat(Scene scene)
         {
             var room = UnityEngine.Object.FindFirstObjectByType<SingleCombatRoom>();
-            var enemy = UnityEngine.Object.FindFirstObjectByType<EnemyController>();
-            if (!room || !enemy || room.gameObject.scene != scene || enemy.gameObject.scene != scene)
-                throw new InvalidOperationException("当前战斗场景缺少房间或敌人。");
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Enemy.prefab");
+            if (!room || room.gameObject.scene != scene || !prefab || !prefab.TryGetComponent<EnemyController>(out var enemy))
+                throw new InvalidOperationException("当前战斗场景缺少房间或敌人预制体。");
 
             var cardPlay = UnityEngine.Object.FindFirstObjectByType<CardPlayController>();
             if (!cardPlay || cardPlay.gameObject.scene != scene)
                 cardPlay = RoundOneSceneBuilder.InstantiatePrefab(Prefabs + "CardHud.prefab").GetComponent<CardPlayController>();
 
-            RoundOneSceneBuilder.SetReference(cardPlay, "enemyRoot", enemy.transform);
+            RoundOneSceneBuilder.SetReference(room, "enemyPrefab", enemy);
+            RoundOneSceneBuilder.SetReference(cardPlay, "enemyRoot", room.transform);
             RoundOneSceneBuilder.SetReference(room, "cardPlay", cardPlay);
         }
     }

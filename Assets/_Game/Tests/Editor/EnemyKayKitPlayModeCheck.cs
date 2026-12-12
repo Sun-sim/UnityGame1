@@ -82,7 +82,12 @@ namespace FateRogue.Tests
         private static System.Collections.Generic.IEnumerable<object> Check()
         {
             yield return null;
-            var enemy = Object.FindFirstObjectByType<EnemyController>();
+            var room = Object.FindFirstObjectByType<SingleCombatRoom>();
+            var enemy = room.Enemies[0];
+            Capture(Camera.main, "00-room");
+            // 固定中路敌人做精确时序验证，避免侧翼提前攻击玩家。
+            for (int i = 1; i < room.Enemies.Count; i++)
+                room.Enemies[i].SetTarget(null);
             var player = Object.FindFirstObjectByType<PlayerDamageReceiver>();
             var health = enemy.GetComponent<Health>();
             var animator = enemy.GetComponentInChildren<Animator>();

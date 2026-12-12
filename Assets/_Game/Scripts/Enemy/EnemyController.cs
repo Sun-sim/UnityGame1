@@ -43,6 +43,8 @@ namespace FateRogue.Enemy
         {
             windupEndsAt = null;
             recoveryStartedAt = null;
+            // 保留死亡动画，立即让出移动空间和选牌射线。
+            characterController.enabled = false;
             if (visual)
                 visual.Die();
         }
