@@ -20,6 +20,8 @@ namespace FateRogue.Tests
         private const string RunKey = "FateRogue.EnemyKayKit.Run";
         private static readonly FieldInfo WindupDeadline = typeof(EnemyController)
             .GetField("windupEndsAt", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo RecoveryStart = typeof(EnemyController)
+            .GetField("recoveryStartedAt", BindingFlags.Instance | BindingFlags.NonPublic);
 
         public static void Run()
         {
@@ -72,7 +74,7 @@ namespace FateRogue.Tests
                 yield return checks.Current;
             }
 
-            Debug.Log("KAYKIT 骷髅攻击视觉验收通过");
+            Debug.Log("KAYKIT 骷髅攻击视觉和锁定行为验收通过");
             SessionState.SetInt(RunKey, 2);
             EditorApplication.isPlaying = false;
         }
@@ -106,11 +108,13 @@ namespace FateRogue.Tests
             yield return null;
             float startingHealth = player.Health.CurrentHealth;
             Quaternion idleHand = socket.rotation;
+            Quaternion idleGrip = socket.localRotation;
             Vector3 artistRoot = animator.transform.localPosition;
             Capture(camera, "01-idle");
 
             enemy.SetTarget(player.transform);
             yield return new WaitForSeconds(0.21f);
+            double firstAttackDeadline = (double)WindupDeadline.GetValue(enemy);
             Require(Quaternion.Angle(idleHand, socket.rotation) > 30f
                 && player.Health.CurrentHealth == startingHealth, "首击未提供有效举斧预兆。");
             Capture(camera, "02-windup");
@@ -126,11 +130,57 @@ namespace FateRogue.Tests
             for (int frame = 0; frame < 12 && player.Health.CurrentHealth == startingHealth; frame++)
                 yield return null;
             Require(player.Health.CurrentHealth == startingHealth - 15f, "首次伤害金额或时机不正确。");
+            Vector3 lockedPosition = enemy.transform.position;
+            Quaternion lockedRotation = enemy.transform.rotation;
+            Require(IsRecovering(enemy), "命中帧未进入收招。");
             yield return null;
             Capture(camera, "03-swing");
+            player.transform.position = lockedPosition + enemy.transform.right * 2.8f;
+            Physics.SyncTransforms();
+            Quaternion recoveryHand = socket.rotation;
+            using (WorldPause.Shared.AcquirePause())
+            {
+                yield return new WaitForSecondsRealtime(0.25f);
+                Require(IsRecovering(enemy) && Quaternion.Angle(recoveryHand, socket.rotation) < 0.1f,
+                    "时停期间收招仍在推进。");
+                CheckLock(enemy, lockedPosition, lockedRotation);
+            }
             yield return new WaitForSeconds(0.18f);
             Require(player.Health.CurrentHealth == startingHealth - 15f
                 && animator.transform.localPosition == artistRoot, "重复结算或模型根节点发生位移。");
+            Require(IsRecovering(enemy), "攻击动画未结束就退出收招。");
+            CheckLock(enemy, lockedPosition, lockedRotation);
+            yield return new WaitForSeconds(0.35f);
+            Require(!IsRecovering(enemy) && Vector3.Distance(lockedPosition, enemy.transform.position) > 0.05f
+                && Quaternion.Angle(lockedRotation, enemy.transform.rotation) > 30f, "收招后没有恢复追踪。");
+
+            player.transform.position = enemy.transform.position + towardPlayer * 1.3f;
+            Physics.SyncTransforms();
+            for (int frame = 0; frame < 100 && !IsWindingUp(enemy); frame++)
+                yield return null;
+            Require(IsWindingUp(enemy), "绕背用例没有待结算攻击。");
+            double secondAttackDeadline = (double)WindupDeadline.GetValue(enemy);
+            Require(secondAttackDeadline - firstAttackDeadline >= 0.9999, "攻击起始间隔不足一秒。");
+            lockedPosition = enemy.transform.position;
+            lockedRotation = enemy.transform.rotation;
+            player.transform.position = lockedPosition + enemy.transform.right * 1.3f;
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(0.10f);
+            CheckLock(enemy, lockedPosition, lockedRotation);
+            player.transform.position = lockedPosition - enemy.transform.forward * 1.3f;
+            Physics.SyncTransforms();
+            for (int frame = 0; frame < 40 && IsWindingUp(enemy); frame++)
+            {
+                CheckLock(enemy, lockedPosition, lockedRotation);
+                yield return null;
+            }
+            Require(IsRecovering(enemy) && player.Health.CurrentHealth == startingHealth - 15f,
+                "仍在攻击距离内的背后目标没有躲过挥击。");
+            CheckLock(enemy, lockedPosition, lockedRotation);
+            Debug.Log("KAYKIT 正面单次命中、锁定、绕背、收招恢复及间隔通过");
+
+            player.transform.position = lockedPosition + towardPlayer * 1.3f;
+            Physics.SyncTransforms();
 
             for (int frame = 0; frame < 100 && !IsWindingUp(enemy); frame++)
                 yield return null;
@@ -139,7 +189,8 @@ namespace FateRogue.Tests
             player.transform.rotation = Quaternion.LookRotation(towardPlayer);
             Require(player.GetComponent<PlayerCombat>().TryDash(), "冲刺未启动。");
             yield return new WaitForSeconds(0.30f);
-            Require(player.Health.CurrentHealth == startingHealth - 15f, "识别前摇后冲刺仍受到伤害。");
+            Require(Vector3.Distance(player.transform.position, enemy.transform.position) > 1.55f
+                && player.Health.CurrentHealth == startingHealth - 15f, "冲出攻击距离后仍受到伤害。");
 
             player.transform.position = enemy.transform.position + towardPlayer * 1.25f;
             Physics.SyncTransforms();
@@ -156,10 +207,18 @@ namespace FateRogue.Tests
             Require(IsWindingUp(enemy), "目标失效用例没有待结算攻击。");
             player.gameObject.SetActive(false);
             yield return null;
-            Quaternion noTargetHand = socket.rotation;
-            Require(Quaternion.Angle(noTargetHand, idleHand) < 20f, "目标失效后仍保留攻击姿势。");
+            Require(!IsWindingUp(enemy) && !IsRecovering(enemy) && Quaternion.Angle(socket.localRotation, idleGrip) < 20f,
+                "目标失效后仍保留攻击状态或姿势。");
             player.gameObject.SetActive(true);
             enemy.SetTarget(player.transform);
+            for (int frame = 0; frame < 100 && !IsWindingUp(enemy); frame++)
+                yield return null;
+            Require(IsWindingUp(enemy), "禁用用例没有待结算攻击。");
+            enemy.enabled = false;
+            yield return new WaitForSeconds(0.32f);
+            Require(!IsWindingUp(enemy) && !IsRecovering(enemy) && player.Health.CurrentHealth == startingHealth - 15f,
+                "组件禁用后仍有待结算攻击。");
+            enemy.enabled = true;
             for (int frame = 0; frame < 100 && !IsWindingUp(enemy); frame++)
                 yield return null;
             Require(IsWindingUp(enemy), "死亡用例没有待结算攻击。");
@@ -172,6 +231,14 @@ namespace FateRogue.Tests
         }
 
         private static bool IsWindingUp(EnemyController enemy) => WindupDeadline.GetValue(enemy) != null;
+
+        private static bool IsRecovering(EnemyController enemy) => RecoveryStart.GetValue(enemy) != null;
+
+        private static void CheckLock(EnemyController enemy, Vector3 position, Quaternion rotation)
+        {
+            Require(Vector3.Distance(enemy.transform.position, position) < 0.001f
+                && Quaternion.Angle(enemy.transform.rotation, rotation) < 0.1f, "攻击锁定期间发生移动或转向。");
+        }
 
         private static void Capture(Camera camera, string name)
         {

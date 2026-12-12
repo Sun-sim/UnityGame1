@@ -90,6 +90,7 @@ MonoBehaviour:
   attackInterval: 1
   attackDamage: 15
   attackWindup: 0.3
+  attackAngle: 120
   visual: {fileID: 2482394508570469120}
 --- !u!1 &5104258047443910689
 GameObject:
