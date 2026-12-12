@@ -51,6 +51,7 @@ namespace FateRogue.Tests
             RoundOneSceneBuilder.SetReference(room, "enemy", enemy);
             RoundOneSceneBuilder.SetReference(room, "enemyHealth", enemy.GetComponent<Health>());
             WireCardHud(scene);
+            WireDungeon(scene);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("单房间战斗场景保存失败。");
@@ -62,8 +63,25 @@ namespace FateRogue.Tests
         {
             var scene = EditorSceneManager.OpenScene(ScenePath);
             WireCardHud(scene);
+            WireDungeon(scene);
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("保存卡牌接线失败。");
+        }
+
+        private static void WireDungeon(Scene scene)
+        {
+            var roots = scene.GetRootGameObjects();
+            if (!Array.Exists(roots, root => root.name == "DungeonRoomVisual"))
+                RoundOneSceneBuilder.InstantiatePrefab(Prefabs + "Rooms/DungeonRoomVisual.prefab");
+
+            foreach (var name in new[] { "Ground", "North Wall", "South Wall", "East Wall", "West Wall" })
+            {
+                var box = Array.Find(roots, root => root.name == name);
+                if (!box || !box.GetComponent<BoxCollider>() || !box.TryGetComponent<MeshRenderer>(out var renderer))
+                    throw new InvalidOperationException($"缺少房间边界或地面组件：{name}");
+                renderer.enabled = false;
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
         }
 
         private static void WireCardHud(Scene scene)
