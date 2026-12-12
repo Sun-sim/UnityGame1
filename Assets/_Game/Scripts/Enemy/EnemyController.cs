@@ -1,4 +1,5 @@
 using FateRogue.Combat;
+using FateRogue.Rooms;
 using UnityEngine;
 
 namespace FateRogue.Enemy
@@ -16,6 +17,7 @@ namespace FateRogue.Enemy
         [SerializeField] private EnemyVisual visual;
 
         private CharacterController characterController;
+        private SingleCombatRoom room;
         private Health health;
         private Transform target;
         private IDamageable targetDamageable;
@@ -28,6 +30,7 @@ namespace FateRogue.Enemy
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
+            room = GetComponentInParent<SingleCombatRoom>();
             health = GetComponent<Health>();
         }
 
@@ -104,7 +107,8 @@ namespace FateRogue.Enemy
             if (direction != Vector3.zero)
                 transform.rotation = Quaternion.LookRotation(direction);
 
-            characterController.SimpleMove(inAttackRange ? Vector3.zero : direction * moveSpeed);
+            Vector3 movement = inAttackRange ? Vector3.zero : GetChaseDirection(direction) * moveSpeed;
+            characterController.SimpleMove(movement);
 
             // Movement can invoke collision callbacks before returning.
             if (!CanAct() || !HasTarget())
@@ -125,6 +129,38 @@ namespace FateRogue.Enemy
             windupEndsAt = now + Mathf.Max(0.01f, attackWindup);
             if (visual)
                 visual.ShowWindup(0f);
+        }
+
+        private Vector3 GetChaseDirection(Vector3 forward)
+        {
+            if (!room)
+                return forward;
+
+            Vector3 movement = forward;
+            var enemies = room.Enemies;
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                EnemyController other = enemies[i];
+                if (!other || other == this || !other.isActiveAndEnabled || other.health.IsDead)
+                    continue;
+
+                Vector3 away = transform.position - other.transform.position;
+                away.y = 0f;
+                float distance = away.magnitude;
+                float contact = characterController.radius + other.characterController.radius;
+                // 从碰撞体外半米开始让路，越接近越优先留出间距。
+                float weight = Mathf.Clamp01((contact + 0.5f - distance) / 0.35f);
+                if (weight <= 0f)
+                    continue;
+
+                Vector3 outward = away.normalized;
+                movement += outward * weight;
+                // 前方被同伴挡住时沿切线绕行，避免被两侧的排斥力夹停。
+                float obstruction = Mathf.InverseLerp(0.6f, 0.9f, -Vector3.Dot(forward, outward));
+                movement += Vector3.Cross(outward, Vector3.up) * (0.75f * obstruction * weight);
+            }
+
+            return Vector3.ClampMagnitude(movement, 1f);
         }
 
         private void ResolveSwing(double now)
