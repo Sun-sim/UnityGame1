@@ -51,6 +51,21 @@
 
 `CardSlots` 持有 `IWorldPause` 句柄，`WorldPause` 在最后一个句柄释放时恢复原时间倍率。`CardPlayController` 用不缩放时间推进高亮，到较晚的 `LateUpdate` 才结束暂停，使同一帧的左键仍受普通攻击门控。`CardHud` 根据状态事件更新提示，独立绘制高亮。
 
+## 第二阶段 · 三敌房间
+
+正式入口仍为 `Assets/_Game/Scenes/MvpCombat.unity`。编辑模式下只需查看 `Combat Room` 的敌人预制体和出生偏移。运行后 `SingleCombatRoom.Awake` 生成一批敌人，并把实例挂在房间节点下。默认中、左、右三个出生点分别为 (0, 0, 4)、(-5, 0, 1.5)、(6, 0, 2)。测试 HUD 的敌人编号对应出生顺序。
+
+| 提供方 | 约定 | 使用方 |
+| --- | --- | --- |
+| `SingleCombatRoom` | `Enemies` 在房间初始化后按出生顺序提供只读列表，包含阵亡实例。通过 `Health.IsDead` 判断存活。禁止外部修改集合或销毁成员。 | 集成测试、后续群战逻辑 |
+| `SingleCombatRoom` | `AliveEnemyCount` 为启用期间的存活数。`State` 从 Fighting 进入 Victory 或 Defeat 后不再改变。 | 房间面板、后续结算与 UI |
+| `EnemyController` | `SetTarget` 接收玩家根节点或空目标。死亡时关闭角色碰撞，死亡动画仍能播放。 | 房间管理追踪与停机 |
+| `MvpCombatSceneBuilder` | `CardPlayController.enemyRoot` 指向房间节点，其下只放敌人。出牌仍然选择一只敌人。 | 卡牌、场景接线 |
+
+房间启用时订阅玩家和每只敌人的死亡事件并重算存活数。禁用时解除订阅、清空追踪目标。重新启用沿用已有实例。敌人死亡后只在存活数归零时胜利，玩家阵亡立即失败。结算统一清空追踪并停止移动、攻击和出牌。无有效出生配置时报告错误并禁用房间。
+
+主程维护场景、装配脚本与共享验收。沿用上方 DX11 命令，按需替换 `-executeMethod` 和日志文件名，依次执行 `FateRogue.Tests.MvpCombatPlayModeCheck.BuildAndRun`、`FateRogue.Tests.Mvp07PlayModeCheck.RunInRoom`、`FateRogue.Tests.EnemyKayKitPlayModeCheck.Run`、`FateRogue.Tests.Mvp07PlayModeCheck.Run`。敌人动作专项会在测试期间清空侧翼目标，卡牌房间用例仅在测试中补充卡牌。
+
 ## KayKit 战斗表现
 
 敌人进入前摇时记录正前方。前摇、挥击和收招期间跳过追踪与转向。前摇结束时，`EnemyController.ResolveSwing` 按当前位置复查 1.55 米距离和锁定方向左右各 60° 的扇形，命中时尝试造成一次 15 点伤害。未命中也要收招。`EnemyVisual.AttackRecoveryDuration` 由攻击片段命中点到片尾的时长决定，替换模型动画时需复测。两次攻击开始至少相隔 1 秒。

@@ -2,6 +2,20 @@
 
 Scene 和 Prefab 由对应任务独占，入口和公共接口由主程协调。表内资源路径相对于 `Assets/_Game/`，文档路径相对于 Unity 项目根目录。
 
+## 第二阶段 · 群战与卡牌策略
+
+P2-01 实现版本 `39d582a`。主程在 `Scripts/Rooms/SingleCombatRoom.cs`、`Scripts/Enemy/EnemyController.cs`、`Scenes/MvpCombat.unity` 和对应的 `Tests/Editor/` 装配及验收脚本完成三敌开场、死亡让路、存活数量和胜负管理。DX11 已验证首次击杀后继续战斗、末次击杀胜利、玩家阵亡失败、三敌时停和重新启用不重复生成。待制作人试玩。
+
+下列三项可从同一基线并行，尚未开工。分支、允许修改的测试和验收步骤见 [第二阶段任务提示词](P2AgentTasks.md)。
+
+| 编号和负责人 | 依赖 | 修改范围 | 验收标准 |
+| --- | --- | --- | --- |
+| P2-02 敌人 | P2-01 | `Scripts/Enemy/`、`Prefabs/Enemy.prefab`、分离专项测试 | 追踪时减少挤压和重叠，攻击锁定、时停、死亡不发生额外位移。 |
+| P2-03 玩家 | P2-01 | `Scripts/Player/`、`Prefabs/Player.prefab`、群体普攻专项测试 | 扇区内多个目标各判一次，区外和阵亡目标不生效。每次实际命中对应一次反馈。 |
+| P2-04 卡牌 | P2-01 | `Scripts/Cards/CardPlayController.cs`、`Scripts/UI/CardHud.cs`、`Prefabs/CardHud.prefab`、选牌专项测试 | 目标重叠或被遮挡时选取规则稳定。目标失效、取消和结算都正确释放暂停。 |
+
+P2-05 至 P2-08 仅列为候选排期，详见 [开发路线](Roadmap.md)。本轮不更改卡牌数值、掉落和奖励规则。
+
 ## 敌人攻击锁定
 
 `EnemyController`、`EnemyVisual`、`Enemy.prefab` 和敌人专项测试已集成。DX11 验证攻击全程停止追踪、命中扇形、收招后追踪和卡牌暂停。待制作人试玩确认停步节奏和绕背手感。
