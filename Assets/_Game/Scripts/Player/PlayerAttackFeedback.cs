@@ -13,12 +13,18 @@ namespace FateRogue.Player
 
         [SerializeField] private Material swingMaterial;
         [SerializeField] private Material hitMaterial;
+        [SerializeField] private KnightVisual visual;
 
         private readonly List<(LineRenderer line, Color color, double started, float duration)> effects = new();
 
         internal void PlaySwing(Vector3 origin, Vector3 forward, float range, float angle)
         {
-            if (!isActiveAndEnabled || !swingMaterial)
+            if (!isActiveAndEnabled)
+                return;
+
+            if (visual)
+                visual.PlayAttack();
+            if (!swingMaterial)
                 return;
 
             var line = CreateLine("普攻弧光", swingMaterial, SwingColor, 0.10f, 0.18f);
