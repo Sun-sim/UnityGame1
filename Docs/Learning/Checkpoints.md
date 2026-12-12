@@ -11,6 +11,7 @@
 | 5. 单房间胜负与组件接线 | `Rooms/SingleCombatRoom.cs` 的 `OnEnable`、`OnDisable`、`Finish`。房间订阅死亡事件，统一停止交战与操作。 | DX11 验证胜利和失败。`main` `27d8610`，卡牌终局接线 `a7a603f`。 | 未确认 |
 | 6. 卡牌数据、容量与一次性消费 | `Data/CardDefinition.cs` 与 `Cards/CardSlots.cs` 的 `TryEquip`、`TryBeginPlay`、`TryConfirmPlay`、`TryCancelPlay`。卡牌配置与运行时卡槽分开，伤害成功后才消费。 | DX11 验证满槽、显示、拒绝无效目标、取消和单次消费。`feature/card-foundation` `76e169e`，集成 `bd6a91b`。 | 未确认 |
 | 7. 时停、目标选择与恢复 | `Core/WorldPause.cs` 的 `AcquirePause`、`Handle.Dispose`，以及 `Cards/CardPlayController.cs` 的 `LateUpdate`、`Finish`。暂停句柄管理世界时间，非缩放时间驱动高亮。详见[卡牌时停](MVP-07-卡牌时停.md)。 | DX11 验证取消、目标失效、卸载恢复旧倍率、实际房间卡牌击杀。`feature/card-pause` `84d9767`，集成 `a7a603f`。 | 未确认 |
+| 8. [战斗动画与地牢接线](KayKit战斗表现.md) | 建议在 3、4、5、7 后阅读。自检时解释为什么时停期间斧头和卡牌高亮应有不同表现。 | 集成 `40c8f04`，测试修复 `3e25e23`。技术回归通过，待试玩。 | 未确认 |
 
 ## 推荐学习顺序与自检
 

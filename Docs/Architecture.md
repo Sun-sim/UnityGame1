@@ -50,3 +50,9 @@
 `MvpCombat.unity` 预置一张 25 点伤害卡。按 `1` 进入时停，左键点击敌人，短暂高亮后结算。选择和高亮期间都可用 `Esc` 取消。卡牌结算通过 `IDamageable`，击杀交给现有房间胜负处理。房间终局关闭出牌控制。
 
 `CardSlots` 持有 `IWorldPause` 句柄，`WorldPause` 在最后一个句柄释放时恢复原时间倍率。`CardPlayController` 用不缩放时间推进高亮，到较晚的 `LateUpdate` 才结束暂停，使同一帧的左键仍受普通攻击门控。`CardHud` 根据状态事件更新提示，独立绘制高亮。
+
+## KayKit 战斗表现
+
+骑士由 `KnightVisual` 根据实际位移推进 Animator，普攻从 `PlayerAttackFeedback.PlaySwing` 触发。骷髅由 `EnemyController` 提供前摇进度，`EnemyVisual` 手动采样 Playables。双方关闭 Root Motion，战斗逻辑决定命中时机，时停期间停止动作推进。
+
+`MvpCombatSceneBuilder.WireDungeon` 加载 `Prefabs/Rooms/DungeonRoomVisual.prefab`。原地面和四面墙只关闭 MeshRenderer，BoxCollider 继续限定活动范围。
