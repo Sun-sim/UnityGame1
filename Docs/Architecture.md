@@ -53,6 +53,8 @@
 
 ## KayKit 战斗表现
 
+敌人进入前摇时记录正前方。前摇、挥击和收招期间跳过追踪与转向。前摇结束时，`EnemyController.ResolveSwing` 按当前位置复查 1.55 米距离和锁定方向左右各 60° 的扇形，命中时尝试造成一次 15 点伤害。未命中也要收招。`EnemyVisual.AttackRecoveryDuration` 由攻击片段命中点到片尾的时长决定，替换模型动画时需复测。两次攻击开始至少相隔 1 秒。
+
 骑士由 `KnightVisual` 根据实际位移推进 Animator，普攻从 `PlayerAttackFeedback.PlaySwing` 触发。骷髅由 `EnemyController` 提供前摇进度，`EnemyVisual` 手动采样 Playables。双方关闭 Root Motion，战斗逻辑决定命中时机，时停期间停止动作推进。
 
 `MvpCombatSceneBuilder.WireDungeon` 加载 `Prefabs/Rooms/DungeonRoomVisual.prefab`。原地面和四面墙只关闭 MeshRenderer，BoxCollider 继续限定活动范围。

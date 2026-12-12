@@ -211,12 +211,36 @@ namespace FateRogue.Tests
                 "目标失效后仍保留攻击状态或姿势。");
             player.gameObject.SetActive(true);
             enemy.SetTarget(player.transform);
+            // 直接改变站位，不触发冲刺免伤，分别隔离角度和距离判定。
+            foreach (var (angle, distance, damage) in new[] { (61f, 1.3f, 0f), (0f, 1.7f, 0f), (59f, 1.3f, 15f) })
+            {
+                player.transform.position = enemy.transform.position + towardPlayer * 1.3f;
+                Physics.SyncTransforms();
+                for (int frame = 0; frame < 100 && !IsWindingUp(enemy); frame++)
+                    yield return null;
+                Require(IsWindingUp(enemy), "扇形边界用例未启动前摇。");
+                lockedPosition = enemy.transform.position;
+                lockedRotation = enemy.transform.rotation;
+                float before = player.Health.CurrentHealth;
+                var direction = Quaternion.AngleAxis(angle, Vector3.up) * enemy.transform.forward;
+                player.transform.position = lockedPosition + direction * distance;
+                Physics.SyncTransforms();
+                for (int frame = 0; frame < 40 && IsWindingUp(enemy); frame++)
+                {
+                    yield return null;
+                    CheckLock(enemy, lockedPosition, lockedRotation);
+                }
+                Require(IsRecovering(enemy) && player.Health.CurrentHealth == before - damage,
+                    $"攻击边界判定失败，偏角 {angle} 度，距离 {distance} 米。");
+            }
+            Debug.Log("KAYKIT 偏角 59 度命中、61 度未命中、正面 1.7 米未命中通过");
+            float afterBoundaryChecks = player.Health.CurrentHealth;
             for (int frame = 0; frame < 100 && !IsWindingUp(enemy); frame++)
                 yield return null;
             Require(IsWindingUp(enemy), "禁用用例没有待结算攻击。");
             enemy.enabled = false;
             yield return new WaitForSeconds(0.32f);
-            Require(!IsWindingUp(enemy) && !IsRecovering(enemy) && player.Health.CurrentHealth == startingHealth - 15f,
+            Require(!IsWindingUp(enemy) && !IsRecovering(enemy) && player.Health.CurrentHealth == afterBoundaryChecks,
                 "组件禁用后仍有待结算攻击。");
             enemy.enabled = true;
             for (int frame = 0; frame < 100 && !IsWindingUp(enemy); frame++)
@@ -227,7 +251,7 @@ namespace FateRogue.Tests
             Quaternion deadHand = socket.rotation;
             yield return new WaitForSeconds(0.12f);
             Require(Quaternion.Angle(deadHand, socket.rotation) < 0.1f
-                && player.Health.CurrentHealth == startingHealth - 15f, "死亡后动画未收束或仍有延迟伤害。");
+                && player.Health.CurrentHealth == afterBoundaryChecks, "死亡后动画未收束或仍有延迟伤害。");
         }
 
         private static bool IsWindingUp(EnemyController enemy) => WindupDeadline.GetValue(enemy) != null;
