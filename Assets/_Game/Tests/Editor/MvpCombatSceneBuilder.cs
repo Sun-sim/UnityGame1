@@ -39,7 +39,8 @@ namespace FateRogue.Tests
             RoundOneSceneBuilder.MakeBox("West Wall", new Vector3(-9f, 0.4f, 0f), new Vector3(0.4f, 0.8f, 18f));
             var light = new GameObject("Directional Light").AddComponent<Light>();
             light.type = LightType.Directional;
-            light.intensity = 1.2f;
+            light.color = new Color(.84f, .92f, 1f);
+            light.intensity = 1f;
             light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
             var room = new GameObject("Combat Room").AddComponent<SingleCombatRoom>();

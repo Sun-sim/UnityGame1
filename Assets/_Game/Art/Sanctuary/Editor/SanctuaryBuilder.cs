@@ -254,6 +254,40 @@ namespace FateRogue.Art
             Debug.Log("SANCTUARY_RELOAD_OK");
         }
 
+        public static void BuildDusk()
+        {
+            const string dusk = "Assets/_Game/Scenes/ForestDusk.unity";
+            var scene = EditorSceneManager.OpenScene(Scene);
+            var sun = GameObject.Find("Sun").GetComponent<Light>();
+            sun.color = new Color(.68f,.84f,1f);
+            sun.intensity = 1.12f;
+            sun.shadowStrength = .72f;
+            RenderSettings.ambientLight = new Color(.23f,.36f,.53f);
+            foreach (var light in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (light.name == "Spirit") light.intensity = 1.7f;
+
+            void Tint(string name, string field, Color tint, string asset)
+            {
+                var renderer = GameObject.Find(name).GetComponent<MeshRenderer>();
+                var material = new Material(renderer.sharedMaterial);
+                material.SetColor(field,tint);
+                AssetDatabase.CreateAsset(material, Path + asset + ".mat");
+                renderer.sharedMaterial = material;
+            }
+            Tint("Ravine","_BaseColor",new Color(.24f,.46f,.57f),"DuskRavine");
+            Tint("Light Shafts","_Beam",new Color(.28f,.49f,.61f),"MoonVeil");
+            AssetDatabase.SaveAssets();
+            if (!EditorSceneManager.SaveScene(scene,dusk,true)) throw new Exception("暗林保存失败");
+            EditorSceneManager.OpenScene(dusk);
+            camera = Camera.main;
+            Object.FindFirstObjectByType<ParticleSystem>().Simulate(7);
+            Capture("Dusk");
+            EditorSceneManager.OpenScene("Assets/_Game/Scenes/MvpCombat.unity");
+            camera = Camera.main;
+            Capture("Combat");
+            Debug.Log("DUSK_OK");
+        }
+
         public static void Build()
         {
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
