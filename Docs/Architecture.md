@@ -80,3 +80,10 @@
 骑士由 `KnightVisual` 根据实际位移推进 Animator，普攻从 `PlayerAttackFeedback.PlaySwing` 触发。骷髅由 `EnemyController` 提供前摇进度，`EnemyVisual` 手动采样 Playables。双方关闭 Root Motion，战斗逻辑决定命中时机，时停期间停止动作推进。
 
 `MvpCombatSceneBuilder.WireDungeon` 加载 `Prefabs/Rooms/DungeonRoomVisual.prefab`。原地面和四面墙只关闭 MeshRenderer，BoxCollider 继续限定活动范围。
+
+## P2-05 · 攻击与时间契约
+
+- 玩家侧按攻击段引用 `AttackDefinition`。扇形角度用度，长度用米，前摇、后摇、输入缓冲和顿帧用秒。以缩放时间计算动作进度，首次跨过 Windup 时结算一次；保留已命中标记直到切换动作。CanBuffer 接受后摇末段至动作结束前的输入。
+- 出牌优先于攻击、移动与冲刺。P2-09 在按 F 时取得 WorldPause.Shared 句柄，进入出牌时先交给卡槽取暂停再释放选择句柄。退出、失效和禁用路径都释放各自拥有的句柄。不要直接写时间倍率。
+- 玩家每帧在暂停早退前调用 `AttackInputGate.Sample(held, cardOwnsInput)`，每个玩家独立持有实例。卡牌消费左键的最后一帧仍标记占用。返回 true 才允许消费普攻按下或长按。顿帧期间单独按暂停状态阻止推进。
+- 反馈组件持有 `HitStop`，在实际伤害生效后调用 Request。多目标取最晚截止点，以实时时间到期，停用自动释放。P2-05 仅交付基础组件；当前 MvpCombat 输入和判伤路径尚未切换。
