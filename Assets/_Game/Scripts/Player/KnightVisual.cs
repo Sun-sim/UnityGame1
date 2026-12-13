@@ -46,8 +46,36 @@ namespace FateRogue.Player
             animator.Update(0f);
         }
 
+        private bool comboActive;
+
+        internal void ComboPose(float elapsed, Data.AttackDefinition action, int step)
+        {
+            comboActive = true;
+            // 片段约 20% 处过正前方，第二击反向回斩。
+            float t = elapsed < action.Windup
+                ? Mathf.Lerp(0f, .20f, elapsed / action.Windup)
+                : Mathf.Lerp(.20f, .65f, (elapsed - action.Windup) / action.Recovery);
+            if (step == 2)
+                t = elapsed < action.Windup ? .40f - t
+                    : Mathf.Lerp(.20f, 0f, (elapsed - action.Windup) / action.Recovery);
+            SetPose(Attack, t, 0f);
+            animator.Update(0f);
+        }
+
+        internal void EndCombo()
+        {
+            if (!comboActive) return;
+            comboActive = false;
+            state = 0;
+        }
+
         private void Update()
         {
+            if (comboActive)
+            {
+                previousPosition = transform.parent.position;
+                return;
+            }
             Vector3 position = transform.parent.position;
             Vector3 local = transform.InverseTransformDirection(position - previousPosition);
             previousPosition = position;

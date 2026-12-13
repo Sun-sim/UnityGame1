@@ -17,22 +17,25 @@ namespace FateRogue.Player
 
         private readonly List<(LineRenderer line, Color color, double started, float duration)> effects = new();
 
-        internal void PlaySwing(Vector3 origin, Vector3 forward, float range, float angle)
+        internal void PlaySwing(Vector3 origin, Vector3 forward, float range, float angle, int stage = 0)
         {
             if (!isActiveAndEnabled)
                 return;
 
-            if (visual)
+            if (visual && stage == 0)
                 visual.PlayAttack();
             if (!swingMaterial)
                 return;
 
-            var line = CreateLine("普攻弧光", swingMaterial, SwingColor, 0.10f, 0.18f);
+            bool heavy = stage >= 3;
+            var color = heavy ? new Color(1f, .48f, .18f) : SwingColor;
+            var line = CreateLine("普攻弧光", swingMaterial, color, heavy ? .17f : .10f, heavy ? .23f : .16f);
             line.positionCount = ArcSegments + 1;
             for (int i = 0; i <= ArcSegments; i++)
             {
                 float yaw = Mathf.Lerp(-angle * 0.5f, angle * 0.5f, i / (float)ArcSegments);
-                line.SetPosition(i, origin + Quaternion.AngleAxis(yaw, Vector3.up) * forward * range);
+                float lift = stage == 0 ? 0 : (i / (float)ArcSegments - .5f) * (stage == 2 ? -.65f : .65f);
+                line.SetPosition(i, origin + Vector3.up * lift + Quaternion.AngleAxis(yaw, Vector3.up) * forward * range);
             }
         }
 

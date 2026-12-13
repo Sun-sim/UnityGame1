@@ -1,3 +1,5 @@
+当前并行开发请先读 [Demo 0.1 分工与验收](Demo01.md)。旧任务保留作历史参考。
+
 # 任务管理
 
 Scene 和 Prefab 由对应任务独占，入口和公共接口由主程协调。表内资源路径相对于 `Assets/_Game/`，文档路径相对于 Unity 项目根目录。
@@ -67,3 +69,9 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 
 - ART 样板 `f96c0bf` 已装配并重载验证。打开 `Assets/_Game/Scenes/ForestSanctuary.unity` 查看 16:9 固定战斗镜头。独立美术展示，角色为静态剪影，远景为绘制背景，未替换正式地图。
 - P2-05 `3efc41e` 已通过独立基础测试。三段连招、F 键和实际命中顿帧未接线。见 AgentTasks.md。
+
+## 2026-12-13 · 旅者战斗试玩，待制作人验收
+
+- P2-06、P2-07 和 P2-08 的击退部分已接入 Traveler.prefab。打开 Assets/_Game/Scenes/TravelerPreview.unity 体验。原 MvpCombat 保留单次普攻，TravelerDusk 为无敌人的美术预览。
+- 验收范围为 PlayerCombat、PlayerController、KnightVisual、PlayerAttackFeedback、GameplayCameraFollow、EnemyController、旅者预制体、动作配置及测试。长按左键连续攻击，点按可提前 0.15 秒接段，空格冲刺期间按左键接斩。检查轻重节奏、震动、动作衔接及击退距离。
+- Unity DX11 Play Mode 通过 TravelerComboCheck 和 PlayerGroupAttackPlayModeCheck。验证前摇时停恢复、双目标、缓冲、终结、击退、冲刺接斩、出牌后按住隔离及旧场景群攻。顿帧强度、镜头舒适度及动画观感待试玩。选牌仍用 1，F 拖牌未接入。

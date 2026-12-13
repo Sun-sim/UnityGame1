@@ -18,6 +18,8 @@ namespace FateRogue.Player
         private InputAction pointerPosition;
         private InputAction attack;
         private InputAction dash;
+        private readonly Core.AttackInputGate gate = new();
+        private Cards.CardPlayController cards;
         private PlayerCombat combat;
         private PlayerDamageReceiver damageReceiver;
 
@@ -25,6 +27,7 @@ namespace FateRogue.Player
         {
             characterController = GetComponent<CharacterController>();
             combat = GetComponent<PlayerCombat>();
+            if (combat && combat.UsesCombo) cards = FindFirstObjectByType<Cards.CardPlayController>();
             damageReceiver = GetComponent<PlayerDamageReceiver>();
             if (controls == null)
             {
@@ -82,9 +85,16 @@ namespace FateRogue.Player
 
         private void LateUpdate()
         {
-            if (!CanControl)
+            if (combat && combat.UsesCombo)
+            {
+                bool owns = cards && cards.IsPlaying;
+                bool held = gate.Sample(attack.IsPressed(), owns);
+                if (!CanControl || owns) return;
+                if (!combat.LocksFacing) transform.rotation = Quaternion.LookRotation(ReadAimDirection());
+                combat.TickCombo(attack.WasPressedThisFrame() && (held || !attack.IsPressed()), held);
                 return;
-
+            }
+            if (!CanControl) return;
             transform.rotation = Quaternion.LookRotation(ReadAimDirection());
             if (combat && attack.WasPressedThisFrame())
                 combat.TryAttack();

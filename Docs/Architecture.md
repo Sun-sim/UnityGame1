@@ -87,3 +87,9 @@
 - 出牌优先于攻击、移动与冲刺。P2-09 在按 F 时取得 WorldPause.Shared 句柄，进入出牌时先交给卡槽取暂停再释放选择句柄。退出、失效和禁用路径都释放各自拥有的句柄。不要直接写时间倍率。
 - 玩家每帧在暂停早退前调用 `AttackInputGate.Sample(held, cardOwnsInput)`，每个玩家独立持有实例。卡牌消费左键的最后一帧仍标记占用。返回 true 才允许消费普攻按下或长按。顿帧期间单独按暂停状态阻止推进。
 - 反馈组件持有 `HitStop`，在实际伤害生效后调用 Request。多目标取最晚截止点，以实时时间到期，停用自动释放。P2-05 仅交付基础组件；当前 MvpCombat 输入和判伤路径尚未切换。
+
+### 旅者连招试玩
+
+Traveler 通过 PlayerCombat 的三段 combo 和 dashStrike 选择连招路径。配置位于 Assets/_Game/ScriptableObjects 下的 Cut、ReturnCut、Finisher 和 DashCut。PlayerController 在 LateUpdate 先采样卡牌占用，再用缩放时间推进动作。每段前摇锁定朝向，首次跨越命中点执行一次扇形判定。冲刺打断前一动作，冲刺中按下攻击在位移结束后触发接斩。后摇结束后保留 0.32 秒续段时间。
+
+命中多个目标只请求一次 HitStop 和镜头震动。终结击和冲刺接斩通过敌人的 CharacterController 分帧位移，保留敌人原有出手计时。KnightVisual 复用横斩片段，第二段反放。正式 Player 未配置连招时继续使用原即时判定。

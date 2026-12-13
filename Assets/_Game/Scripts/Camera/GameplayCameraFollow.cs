@@ -14,13 +14,24 @@ namespace FateRogue.GameplayCamera
             set => target = value;
         }
 
+        private Vector3 impulse;
+        private float kickTime;
+
+        internal void Kick(Vector3 forward, float strength)
+        {
+            impulse = -forward * strength;
+            kickTime = Time.time;
+        }
+
         private void LateUpdate()
         {
             if (target == null)
                 return;
 
             Vector3 focus = target.position;
-            transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
+            float t = Mathf.Clamp01((Time.time - kickTime) / .14f);
+            Vector3 shake = impulse * ((1f - t) * Mathf.Cos(t * 8f));
+            transform.SetPositionAndRotation(focus + offset + shake, Quaternion.LookRotation(-offset));
         }
     }
 }

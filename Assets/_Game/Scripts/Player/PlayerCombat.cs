@@ -1,5 +1,9 @@
 using System.Collections.Generic;
 using FateRogue.Combat;
+using FateRogue.Data;
+using FateRogue.Core;
+using FateRogue.Enemy;
+using FateRogue.GameplayCamera;
 using UnityEngine;
 
 namespace FateRogue.Player
@@ -17,6 +21,17 @@ namespace FateRogue.Player
         [SerializeField, Min(0.01f)] private float dashDuration = 0.18f;
         [SerializeField, Min(0.01f)] private float dashCooldown = 0.55f;
         [SerializeField, Min(0f)] private float invulnerabilityDuration = 0.14f;
+
+        [SerializeField] private AttackDefinition[] combo;
+        [SerializeField] private AttackDefinition dashStrike;
+        private AttackDefinition action;
+        private int step;
+        private double started, chainUntil;
+        private bool resolved, buffered, dashQueued;
+        private HitStop stop;
+        private KnightVisual visual;
+        internal bool UsesCombo => combo is { Length: 3 } && combo[0] && combo[1] && combo[2] && dashStrike;
+        internal bool LocksFacing => action && !resolved;
 
         private readonly HashSet<IDamageable> hitTargets = new();
         private PlayerController controller;
@@ -42,6 +57,8 @@ namespace FateRogue.Player
             controller = GetComponent<PlayerController>();
             receiver = GetComponent<PlayerDamageReceiver>();
             feedback = GetComponent<PlayerAttackFeedback>();
+            stop = GetComponent<HitStop>();
+            visual = GetComponentInChildren<KnightVisual>();
         }
 
         private void OnDisable()
@@ -49,20 +66,75 @@ namespace FateRogue.Player
             CancelDash();
         }
 
+        internal void ResetChain()
+        {
+            action = null;
+            step = 0;
+            chainUntil = 0;
+            buffered = dashQueued = resolved = false;
+            if (visual) visual.EndCombo();
+        }
+
+        internal void TickCombo(bool pressed, bool held)
+        {
+            if (!CanAct) return;
+            double now = Time.timeAsDouble;
+            if (IsDashing)
+            {
+                dashQueued |= pressed || held;
+                return;
+            }
+            if (action)
+            {
+                float elapsed = (float)(now - started);
+                if (pressed && action.CanBuffer(elapsed)) buffered = true;
+                if (visual) visual.ComboPose(elapsed, action, step);
+                if (!resolved && elapsed >= action.Windup)
+                {
+                    resolved = true;
+                    Strike(action.Damage, action.Range, action.Arc, step);
+                    return;
+                }
+                if (elapsed < action.Duration) return;
+                chainUntil = started + action.Duration + .32;
+                action = null;
+                if (visual) visual.EndCombo();
+            }
+            if (!pressed && !held && !buffered && !dashQueued) return;
+            step = dashQueued ? 4 : now <= chainUntil && step is 1 or 2 ? step + 1 : 1;
+            action = step == 4 ? dashStrike : combo[step - 1];
+            started = now;
+            resolved = buffered = dashQueued = false;
+            if (visual) visual.ComboPose(0, action, step);
+        }
+
         public bool TryAttack()
         {
+            if (UsesCombo)
+            {
+                if (!CanAct || action || IsDashing) return false;
+                TickCombo(true, false);
+                return true;
+            }
             if (!CanAct || IsDashing || Time.time < nextAttackTime)
                 return false;
 
             nextAttackTime = Time.time + attackCooldown;
+            Strike(attackDamage, attackRange, attackArc, 0);
+            return true;
+        }
+
+        private void Strike(float damage, float range, float arc, int stage)
+        {
+            bool landed = false;
             Vector3 origin = transform.position + Vector3.up;
             Vector3 forward = transform.forward;
             if (feedback)
-                feedback.PlaySwing(origin, forward, attackRange, attackArc);
-            float minimumDot = Mathf.Cos(attackArc * 0.5f * Mathf.Deg2Rad);
+                feedback.PlaySwing(origin, forward, range, arc, stage);
+            float minimumDot = Mathf.Cos(arc * 0.5f * Mathf.Deg2Rad);
             hitTargets.Clear();
 
-            foreach (Collider collider in Physics.OverlapSphere(origin, attackRange, attackLayers, QueryTriggerInteraction.Ignore))
+            foreach (Collider collider in Physics.OverlapSphere(origin, range, attackLayers, QueryTriggerInteraction.Ignore))
             {
                 Vector3 heading = collider.bounds.center - origin;
                 heading.y = 0f;
@@ -80,11 +152,19 @@ namespace FateRogue.Player
                 if (feedback && collider.Raycast(new Ray(origin, toCenter), out RaycastHit hit, toCenter.magnitude))
                     hitPosition = hit.point;
 
-                if (target.TryApplyDamage(attackDamage) && feedback)
-                    feedback.PlayHit(hitPosition);
+                if (!target.TryApplyDamage(damage)) continue;
+                landed = true;
+                if (feedback) feedback.PlayHit(hitPosition);
+                if (stage >= 3 && collider.GetComponentInParent<EnemyController>() is { } enemy)
+                    enemy.Push(heading.normalized * (stage == 3 ? .78f : .44f));
             }
-
-            return true;
+            if (landed && stage != 0)
+            {
+                if (stop) stop.Request(action.HitStopSeconds);
+                var camera = Camera.main;
+                if (camera && camera.TryGetComponent<GameplayCameraFollow>(out var follow))
+                    follow.Kick(forward, stage == 3 ? .105f : stage == 4 ? .072f : .035f);
+            }
         }
 
         public bool TryDash()
@@ -93,6 +173,7 @@ namespace FateRogue.Player
             if (!CanAct || IsDashing || now < nextDashTime)
                 return false;
 
+            ResetChain();
             Vector3 moveDirection = controller.ReadMoveDirection();
             dashDirection = moveDirection.sqrMagnitude > 0.001f ? moveDirection.normalized : controller.ReadAimDirection();
             dashMoveTime = now;
@@ -117,6 +198,7 @@ namespace FateRogue.Player
 
         internal void CancelDash()
         {
+            ResetChain();
             dashEndTime = dashMoveTime;
             invulnerableUntil = 0f;
         }

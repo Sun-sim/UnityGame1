@@ -6,7 +6,7 @@ FateRogue 是一款单人斜俯视角动作 Roguelite。局内被动强化塑造
 
 在 Unity Hub 中添加包含 `Assets`、`Packages` 和 `ProjectSettings` 的目录。本机项目根目录是 `D:\测试\FateRogue\FateRogue`，编辑器版本为 Unity 6 LTS `6000.3.30f1`。工程使用 C#、URP `17.3.0` 和 Input System `1.20.1`。
 
-本机默认启动走 Direct3D 12，在创建编辑器窗口交换链时触发 `0x887A0005` 并崩溃。已验证使用 `-force-d3d11` 可以加载项目和场景。当前本机打开工程时，在 PowerShell 执行以下命令。其他机器按实际安装和项目路径替换参数。
+本机请直接双击项目根目录的 [启动Unity-DX11.cmd](启动Unity-DX11.cmd)。脚本使用所在目录作为项目路径。默认启动走 Direct3D 12，在创建编辑器窗口交换链时触发 `0x887A0005` 并崩溃。也可以在 PowerShell 执行以下命令。其他机器按实际安装和项目路径替换参数。
 
 ```powershell
 & 'D:\unity\unity6\Editor\Unity.exe' -projectPath 'D:\测试\FateRogue\FateRogue' -force-d3d11

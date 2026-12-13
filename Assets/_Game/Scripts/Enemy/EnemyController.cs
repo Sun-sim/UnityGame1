@@ -26,6 +26,15 @@ namespace FateRogue.Enemy
         private double? windupEndsAt;
         private double? recoveryStartedAt;
         private Vector3 attackForward;
+        private Vector3 push;
+        private float pushLeft;
+
+        internal void Push(Vector3 distance)
+        {
+            if (!isActiveAndEnabled || health.IsDead) return;
+            push = distance;
+            pushLeft = .13f;
+        }
 
         private void Awake()
         {
@@ -38,6 +47,7 @@ namespace FateRogue.Enemy
 
         private void OnDisable()
         {
+            pushLeft = 0;
             health.Died -= OnDied;
             CancelAttack();
         }
@@ -75,6 +85,13 @@ namespace FateRogue.Enemy
             if (!CanAct())
                 return;
 
+            if (pushLeft > 0f)
+            {
+                float dt = Mathf.Min(pushLeft, Time.deltaTime);
+                characterController.Move(push * (dt / .13f));
+                pushLeft -= dt;
+                if (!windupEndsAt.HasValue && !recoveryStartedAt.HasValue) return;
+            }
             double now = Time.timeAsDouble;
             if (windupEndsAt.HasValue)
             {
