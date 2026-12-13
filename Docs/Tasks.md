@@ -14,7 +14,7 @@ P2-01 实现版本 `39d582a`。主程在 `Scripts/Rooms/SingleCombatRoom.cs`、`
 | P2-03 玩家 | P2-01 | `Scripts/Player/`、`Prefabs/Player.prefab`、群体普攻专项测试 | 扇区内多个目标各判一次，区外和阵亡目标不生效。每次实际命中对应一次反馈。 |
 | P2-04 卡牌 | P2-01 | `Scripts/Cards/CardPlayController.cs`、`Scripts/UI/CardHud.cs`、`Prefabs/CardHud.prefab`、选牌专项测试 | 目标重叠或被遮挡时选取规则稳定。目标失效、取消和结算都正确释放暂停。 |
 
-P2-05 至 P2-08 仅列为候选排期，详见 [开发路线](Roadmap.md)。本轮不更改卡牌数值、掉落和奖励规则。
+2026-12-13 试玩反馈已收到。打击感弱、战斗难度低，敌人与攻击方式单一，现有模型过于卡通。P2-05 至 P2-14 改按 [战斗体验路线](Roadmap.md) 规划，尚未实现。P2-05 由主程先在 `Docs/Architecture.md` 和 `Docs/AgentTasks.md` 明确动作、时间与输入契约。验收需覆盖攻击中按 F、顿帧和时停重叠、取消后原动作续播、成功出牌不误触普攻。分配开发前再明确各模块的文件范围。
 
 ## 敌人攻击锁定
 
