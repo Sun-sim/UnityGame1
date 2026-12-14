@@ -43,6 +43,19 @@ namespace FateRogue.Player
         private float nextAttackTime;
         private double nextDashTime;
         private double invulnerableUntil;
+        private float damageMultiplier = 1f;
+        private float attackSpeedMultiplier = 1f;
+        private float dashCooldownMultiplier = 1f;
+        private float actionSpeed;
+        private float actionDamage;
+
+        // 由局内构筑传入累计值。已经开始的攻击段和冲刺沿用起手时的倍率。
+        public void SetRunMultipliers(float damage, float attackSpeed, float dashCooldown)
+        {
+            damageMultiplier = float.IsFinite(damage) && damage > 0f ? damage : 1f;
+            attackSpeedMultiplier = float.IsFinite(attackSpeed) && attackSpeed > 0f ? attackSpeed : 1f;
+            dashCooldownMultiplier = float.IsFinite(dashCooldown) && dashCooldown >= 0f ? dashCooldown : 1f;
+        }
 
         public bool IsInvulnerable => isActiveAndEnabled && controller && controller.isActiveAndEnabled
             && Time.timeAsDouble < invulnerableUntil;
@@ -86,23 +99,26 @@ namespace FateRogue.Player
             }
             if (action)
             {
-                float elapsed = (float)(now - started);
+                // 动作时间同时驱动判伤、后摇、缓冲和姿势，世界时停时不推进。
+                float elapsed = (float)((now - started) * actionSpeed);
                 if (pressed && action.CanBuffer(elapsed)) buffered = true;
                 if (visual) visual.ComboPose(elapsed, action, step);
                 if (!resolved && elapsed >= action.Windup)
                 {
                     resolved = true;
-                    Strike(action.Damage, action.Range, action.Arc, step);
+                    Strike(actionDamage, action.Range, action.Arc, step);
                     return;
                 }
                 if (elapsed < action.Duration) return;
-                chainUntil = started + action.Duration + .32;
+                chainUntil = started + action.Duration / actionSpeed + .32;
                 action = null;
                 if (visual) visual.EndCombo();
             }
             if (!pressed && !held && !buffered && !dashQueued) return;
             step = dashQueued ? 4 : now <= chainUntil && step is 1 or 2 ? step + 1 : 1;
             action = step == 4 ? dashStrike : combo[step - 1];
+            actionSpeed = attackSpeedMultiplier;
+            actionDamage = action.Damage * damageMultiplier;
             started = now;
             resolved = buffered = dashQueued = false;
             if (visual) visual.ComboPose(0, action, step);
@@ -119,8 +135,8 @@ namespace FateRogue.Player
             if (!CanAct || IsDashing || Time.time < nextAttackTime)
                 return false;
 
-            nextAttackTime = Time.time + attackCooldown;
-            Strike(attackDamage, attackRange, attackArc, 0);
+            nextAttackTime = Time.time + attackCooldown / attackSpeedMultiplier;
+            Strike(attackDamage * damageMultiplier, attackRange, attackArc, 0);
             return true;
         }
 
@@ -130,7 +146,7 @@ namespace FateRogue.Player
             Vector3 origin = transform.position + Vector3.up;
             Vector3 forward = transform.forward;
             if (feedback)
-                feedback.PlaySwing(origin, forward, range, arc, stage);
+                feedback.PlaySwing(origin, forward, range, arc, stage, attackSpeedMultiplier);
             float minimumDot = Mathf.Cos(arc * 0.5f * Mathf.Deg2Rad);
             hitTargets.Clear();
 
@@ -178,7 +194,7 @@ namespace FateRogue.Player
             dashDirection = moveDirection.sqrMagnitude > 0.001f ? moveDirection.normalized : controller.ReadAimDirection();
             dashMoveTime = now;
             dashEndTime = now + dashDuration;
-            nextDashTime = now + Mathf.Max(dashCooldown, dashDuration);
+            nextDashTime = now + Mathf.Max(dashCooldown * dashCooldownMultiplier, dashDuration);
             invulnerableUntil = now + Mathf.Min(invulnerabilityDuration, dashDuration);
             return true;
         }
