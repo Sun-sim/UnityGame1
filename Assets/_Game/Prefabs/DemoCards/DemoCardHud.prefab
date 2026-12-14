@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4375869327614672025
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1001}
+  - component: {fileID: 2172341728892266715}
+  - component: {fileID: 6310574413740983650}
+  - component: {fileID: 1002}
+  m_Layer: 5
+  m_Name: DemoCardHud
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &1001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4375869327614672025}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!114 &1002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4375869327614672025}
+  m_Enabled: 1
+  m_Script: {fileID: 11500000, guid: e349ee0b869c471392bc14cd472effaf, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.UI.DemoCardHud
+--- !u!114 &2172341728892266715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4375869327614672025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6aac0f921f9ac664a9875264ff30881c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Cards.CardSlots
+  capacity: 2
+  startingCards:
+  - {fileID: 11400000, guid: c70272423523695468c9bc3f13ca201e, type: 2}
+--- !u!114 &6310574413740983650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4375869327614672025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29ea104d71644fc0a74cd037db924217, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Cards.CardPlayController
+  enemyRoot: {fileID: 0}
+  targetCamera: {fileID: 0}
+  highlightDuration: 0.25
+  demoHud: {fileID: 1002}
