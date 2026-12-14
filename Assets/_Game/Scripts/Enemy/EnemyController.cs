@@ -17,6 +17,7 @@ namespace FateRogue.Enemy
         [SerializeField] private EnemyVisual visual;
 
         private CharacterController characterController;
+        private DemoEnemyAttack special;
         private SingleCombatRoom room;
         private Health health;
         private Transform target;
@@ -39,6 +40,7 @@ namespace FateRogue.Enemy
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
+            special = GetComponent<DemoEnemyAttack>();
             room = GetComponentInParent<SingleCombatRoom>();
             health = GetComponent<Health>();
         }
@@ -54,6 +56,8 @@ namespace FateRogue.Enemy
 
         private void OnDied()
         {
+            if (special)
+                special.Clear();
             windupEndsAt = null;
             recoveryStartedAt = null;
             // 保留死亡动画，立即让出移动空间和选牌射线。
@@ -90,9 +94,16 @@ namespace FateRogue.Enemy
                 float dt = Mathf.Min(pushLeft, Time.deltaTime);
                 characterController.Move(push * (dt / .13f));
                 pushLeft -= dt;
-                if (!windupEndsAt.HasValue && !recoveryStartedAt.HasValue) return;
+                if (!CanAct() || !HasTarget()) return;
+                if (!special && !windupEndsAt.HasValue && !recoveryStartedAt.HasValue) return;
             }
             double now = Time.timeAsDouble;
+            if (special)
+            {
+                if (special.isActiveAndEnabled)
+                    special.Tick(target, targetDamageable, now, pushLeft > 0f);
+                return;
+            }
             if (windupEndsAt.HasValue)
             {
                 if (now < windupEndsAt.Value)
@@ -148,7 +159,7 @@ namespace FateRogue.Enemy
                 visual.ShowWindup(0f);
         }
 
-        private Vector3 GetChaseDirection(Vector3 forward)
+        internal Vector3 GetChaseDirection(Vector3 forward)
         {
             if (!room)
                 return forward;
@@ -158,7 +169,7 @@ namespace FateRogue.Enemy
             for (int i = 0; i < enemies.Count; i++)
             {
                 EnemyController other = enemies[i];
-                if (!other || other == this || !other.isActiveAndEnabled || other.health.IsDead)
+                if (!other || other == this || !other.isActiveAndEnabled || !other.health || other.health.IsDead)
                     continue;
 
                 Vector3 away = transform.position - other.transform.position;
@@ -199,6 +210,8 @@ namespace FateRogue.Enemy
 
         private void CancelAttack()
         {
+            if (special)
+                special.Clear();
             windupEndsAt = null;
             recoveryStartedAt = null;
             if (visual)
