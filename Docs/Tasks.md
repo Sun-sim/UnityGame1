@@ -75,3 +75,10 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 - P2-06、P2-07 和 P2-08 的击退部分已接入 Traveler.prefab。打开 Assets/_Game/Scenes/TravelerPreview.unity 体验。原 MvpCombat 保留单次普攻，TravelerDusk 为无敌人的美术预览。
 - 验收范围为 PlayerCombat、PlayerController、KnightVisual、PlayerAttackFeedback、GameplayCameraFollow、EnemyController、旅者预制体、动作配置及测试。长按左键连续攻击，点按可提前 0.15 秒接段，空格冲刺期间按左键接斩。检查轻重节奏、震动、动作衔接及击退距离。
 - Unity DX11 Play Mode 通过 TravelerComboCheck 和 PlayerGroupAttackPlayModeCheck。验证前摇时停恢复、双目标、缓冲、终结、击退、冲刺接斩、出牌后按住隔离及旧场景群攻。顿帧强度、镜头舒适度及动画观感待试玩。选牌仍用 1，F 拖牌未接入。
+
+## 2026-12-14 · Demo 0.1 模块技术验收
+
+- 玩家 e35f5ec → 777f881，敌人 7f98b62 → 8159aad，森林 fa5b414 → cb6bafe。主项目 DX11 分别运行 D02PlayerMultipliersCheck、D03EnemyCheck、D05ForestCheck 通过。
+- 卡牌工作树未提交的 D04 文件由主程单独收录 62164b4 → 538e93a。合并后 Mvp07PlayModeCheck、TravelerComboCheck、CardGroupTargetingPlayModeCheck 通过。卡牌工作树旧日志的恢复点击失败本轮未复现，工作树编辑器出现 SearchDatabase 异常，原因未确定。
+- 主项目 D04CardCheck 空放检查失败时，0.24 秒展开动画仅经过约 0.007 秒，点击未命中。测试改用非缩放时间等待展开、限时等待结算并隔离外部输入。保留断言，连续三次通过。日志在主项目 Logs/review-*、merged-*、fixed-*。
+- D01 尚需装配 Demo01 场景、敌人根与 HUD、四战流程、奖励、胜负重开。未进行整局试玩、手感或美术最终验收。

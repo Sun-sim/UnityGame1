@@ -80,6 +80,14 @@ namespace FateRogue.Tests
             int result = 1;
             var keyboard = InputSystem.AddDevice<Keyboard>();
             var mouse = InputSystem.AddDevice<Mouse>();
+            // 批处理只接受测试设备的状态事件，防止真实鼠标切换 Mouse.current。
+            void Filter(InputEventPtr evt, InputDevice device)
+            {
+                if (!evt.IsA<StateEvent>() && !evt.IsA<DeltaStateEvent>()) return;
+                if ((device is Mouse && device != mouse) || (device is Keyboard && device != keyboard))
+                    evt.handled = true;
+            }
+            if (Application.isBatchMode) InputSystem.onEvent += Filter;
             var settings = InputSystem.settings;
             var focus = settings.editorInputBehaviorInPlayMode;
             var background = settings.backgroundBehavior;
@@ -116,7 +124,9 @@ namespace FateRogue.Tests
                     Press(Key.F);
                     await Frames();
                     Press();
-                    await Frames(16);
+                    // 时停时批处理的渲染帧数不能代表 HUD 经过的非缩放时间。
+                    float ready = Time.unscaledTime + .26f;
+                    while (Time.unscaledTime < ready) await Frames(1);
                     Check(play.IsPlaying && Time.timeScale == 0, "F 展开并时停");
                 }
                 async Awaitable Cancel()
@@ -180,7 +190,7 @@ namespace FateRogue.Tests
                 await Drag(empty);
                 Move(empty);
                 await Frames(3);
-                Check(!play.IsPlaying && slots.GetCard(1) && Time.timeScale == .75f, "空放保牌");
+                Check(!play.IsPlaying && slots.GetCard(1) && Time.timeScale == .75f, $"空放保牌，选牌 {play.IsPlaying}，剩余 {slots.GetCard(1)}，倍率 {Time.timeScale}，指针 {mouse.position.ReadValue()}");
                 await Open();
                 await Drag(Aim(other));
                 Move(Aim(other));
@@ -200,7 +210,9 @@ namespace FateRogue.Tests
                 Shot("cast");
                 await Frames(11);
                 Shot("impact");
-                await Frames(40);
+                double deadline = Time.realtimeSinceStartupAsDouble + 2;
+                while (play.IsPlaying && Time.realtimeSinceStartupAsDouble < deadline) await Frames(1);
+                await Frames(8);
                 Check(!play.IsPlaying && slots.GetCard(0) && !slots.GetCard(1) && changes == 1
                     && hp.CurrentHealth == 19 && Time.timeScale == .75f, "第二槽只消耗一次，44 → 19，无额外普攻");
                 await Open();
@@ -224,6 +236,7 @@ namespace FateRogue.Tests
             }
             finally
             {
+                if (Application.isBatchMode) InputSystem.onEvent -= Filter;
                 InputSystem.RemoveDevice(mouse);
                 InputSystem.RemoveDevice(keyboard);
                 settings.editorInputBehaviorInPlayMode = focus;
