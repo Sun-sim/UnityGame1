@@ -35,6 +35,17 @@ namespace FateRogue.Rooms
         private Health[] enemyHealth;
         private GUIStyle label;
 
+        private EnemyController[] lineup;
+
+        internal void ConfigureWave(PlayerDamageReceiver hero, CardPlayController cards, EnemyController[] types, Vector3[] positions)
+        {
+            player = hero;
+            cardPlay = cards;
+            lineup = types;
+            enemyPrefab = types[0];
+            spawnOffsets = positions;
+        }
+
         private void Awake()
         {
             if (!player || !player.Health || !enemyPrefab || !enemyPrefab.GetComponent<Health>()
@@ -50,7 +61,7 @@ namespace FateRogue.Rooms
             enemyHealth = new Health[enemies.Length];
             for (int i = 0; i < enemies.Length; i++)
             {
-                var enemy = Instantiate(enemyPrefab, transform.TransformPoint(spawnOffsets[i]), transform.rotation, transform);
+                var enemy = Instantiate(lineup == null ? enemyPrefab : lineup[i], transform.TransformPoint(spawnOffsets[i]), transform.rotation, transform);
                 enemy.name = $"Enemy {i + 1}";
                 enemies[i] = enemy;
                 enemyHealth[i] = enemy.GetComponent<Health>();
@@ -120,6 +131,7 @@ namespace FateRogue.Rooms
 
         private void OnGUI()
         {
+            if (lineup != null) return;
             if (label == null)
                 label = new GUIStyle(GUI.skin.label) { font = ChineseUiFont.Get() };
 

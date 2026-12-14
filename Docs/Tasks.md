@@ -82,3 +82,9 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 - 卡牌工作树未提交的 D04 文件由主程单独收录 62164b4 → 538e93a。合并后 Mvp07PlayModeCheck、TravelerComboCheck、CardGroupTargetingPlayModeCheck 通过。卡牌工作树旧日志的恢复点击失败本轮未复现，工作树编辑器出现 SearchDatabase 异常，原因未确定。
 - 主项目 D04CardCheck 空放检查失败时，0.24 秒展开动画仅经过约 0.007 秒，点击未命中。测试改用非缩放时间等待展开、限时等待结算并隔离外部输入。保留断言，连续三次通过。日志在主项目 Logs/review-*、merged-*、fixed-*。
 - D01 尚需装配 Demo01 场景、敌人根与 HUD、四战流程、奖励、胜负重开。未进行整局试玩、手感或美术最终验收。
+
+## 2026-12-14 · D01 已集成，待制作人试玩
+
+- Demo01.unity 是唯一构建入口。四波共用暗林，依次为近战、混编、精英、Boss。生命与强化跨波保留，补卡不覆盖已有卡，结算重载场景回标题。
+- DX11 Play Mode 的 D01RunCheck 模拟按键、拖动、取消、精英扣血和胜负重开。以直接施加伤害推进清场与死亡，不能据此判断难度及通关时长。D05ForestCheck 和 TravelerComboCheck 回归通过。日志 Logs/release-*.log。
+- 删除 SampleScene 和可再生成的 ForestDusk 静态样板。保留 ForestSanctuary 源场景、RoundOneIntegration、MvpCombat、TravelerPreview 和 TravelerDusk 测试依赖。尚未打包独立播放器。

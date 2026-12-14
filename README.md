@@ -2,6 +2,12 @@
 
 FateRogue 是一款单人斜俯视角动作 Roguelite。局内被动强化塑造长期战斗流派，一次性卡牌提供临场选择。首阶段用一个战斗房间验证即时战斗与出牌时停的节奏。
 
+## Demo 0.1 试玩
+
+用下方 DX11 入口打开主项目，在 Project 双击 [Demo01](Assets/_Game/Scenes/Demo01.unity)，按 Play，再按 Enter。构建列表只启用此场景。
+
+WASD 移动，鼠标瞄准，左键点按或长按连招，空格冲刺，冲刺期间点击接斩。按 F 展开卡槽，按住牌拖至敌人后松开，Esc 取消。第一、三战后用 1、2、3 或点击选强化，第二战后按 Enter 继续。胜负结算按 R 返回标题。
+
 ## 打开项目
 
 在 Unity Hub 中添加包含 `Assets`、`Packages` 和 `ProjectSettings` 的目录。本机项目根目录是 `D:\测试\FateRogue\FateRogue`，编辑器版本为 Unity 6 LTS `6000.3.30f1`。工程使用 C#、URP `17.3.0` 和 Input System `1.20.1`。
