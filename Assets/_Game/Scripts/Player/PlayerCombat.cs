@@ -106,7 +106,8 @@ namespace FateRogue.Player
                 if (!resolved && elapsed >= action.Windup)
                 {
                     resolved = true;
-                    Strike(actionDamage, action.Range, action.Arc, step);
+                    // 击杀最后一个目标会同步禁用战斗组件并清空 action，判伤前取齐反馈参数。
+                    Strike(actionDamage, action.Range, action.Arc, step, action.HitStopSeconds);
                     return;
                 }
                 if (elapsed < action.Duration) return;
@@ -136,11 +137,11 @@ namespace FateRogue.Player
                 return false;
 
             nextAttackTime = Time.time + attackCooldown / attackSpeedMultiplier;
-            Strike(attackDamage * damageMultiplier, attackRange, attackArc, 0);
+            Strike(attackDamage * damageMultiplier, attackRange, attackArc, 0, 0f);
             return true;
         }
 
-        private void Strike(float damage, float range, float arc, int stage)
+        private void Strike(float damage, float range, float arc, int stage, float hitStopSeconds)
         {
             bool landed = false;
             Vector3 origin = transform.position + Vector3.up;
@@ -176,7 +177,7 @@ namespace FateRogue.Player
             }
             if (landed && stage != 0)
             {
-                if (stop) stop.Request(action.HitStopSeconds);
+                if (stop) stop.Request(hitStopSeconds);
                 var camera = Camera.main;
                 if (camera && camera.TryGetComponent<GameplayCameraFollow>(out var follow))
                     follow.Kick(forward, stage == 3 ? .105f : stage == 4 ? .072f : .035f);

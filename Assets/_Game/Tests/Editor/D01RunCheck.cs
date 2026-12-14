@@ -29,6 +29,15 @@ namespace FateRogue.Tests
             {
                 if (state != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Flag,false)) return;
                 SessionState.EraseBool(Flag);
+                if (Application.isBatchMode)
+                {
+                    double deadline = EditorApplication.timeSinceStartup + 75;
+                    EditorApplication.update += () =>
+                    {
+                        if (EditorApplication.isPaused || EditorApplication.timeSinceStartup > deadline)
+                            EditorApplication.Exit(1);
+                    };
+                }
                 Verify();
             };
         }
@@ -102,7 +111,35 @@ namespace FateRogue.Tests
                         while(Time.timeScale==0 && Time.realtimeSinceStartupAsDouble<end) await Frames(1);
                         Check(Time.timeScale==1 && health.CurrentHealth==before-25 && slots.GetCard(0) && !slots.GetCard(1),"补充卡消耗一次并扣血");
                     }
-                    foreach(var enemy in room.Enemies) enemy.GetComponent<Health>().TryApplyDamage(99999);
+                    // 只预置残血，最后一击必须经过玩家输入、连招判伤和同步清场回调。
+                    for(int j=1;j<room.Enemies.Count;j++)
+                        room.Enemies[j].GetComponent<Health>().TryApplyDamage(99999);
+                    var last=room.Enemies[0];
+                    last.SetTarget(null);
+                    var remaining=last.GetComponent<Health>();
+                    remaining.TryApplyDamage(remaining.CurrentHealth-1);
+                    var hero=Object.FindFirstObjectByType<PlayerCombat>();
+                    last.transform.position=hero.transform.position+Vector3.forward*1.55f;
+                    Physics.SyncTransforms();
+                    Vector2 aim=Camera.main.WorldToScreenPoint(last.transform.position);
+                    string exception=null;
+                    void Observe(string message,string stack,LogType type)
+                    {
+                        if(type==LogType.Exception) exception=message;
+                    }
+                    Application.logMessageReceived+=Observe;
+                    try
+                    {
+                        InputSystem.QueueStateEvent(mouse,new MouseState{position=aim}.WithButton(MouseButton.Left));
+                        await Frames(2);
+                        InputSystem.QueueStateEvent(mouse,new MouseState{position=aim});
+                        double limit=Time.realtimeSinceStartupAsDouble+3;
+                        while(run.State==DemoRun.Phase.Fight && Time.realtimeSinceStartupAsDouble<limit)
+                            await Frames(1);
+                        Check(exception==null && remaining.IsDead && room.AliveEnemyCount==0
+                            && !hero.enabled && Time.timeScale==1,"第"+i+"战普攻清场并恢复时间 "+exception);
+                    }
+                    finally { Application.logMessageReceived-=Observe; }
                     await Frames();
                     if(i==2)
                     {
