@@ -1,0 +1,6 @@
+interface:
+  display_name: "FateRogue · 美术与着色"
+  short_description: "在既有项目协作规范下，审核森林素材一致性、来源或 URP 特效并记录验证依据"
+  default_prompt: "请用 $fr-art 审核森林素材一致性、来源或 URP 特效。"
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "FateRogue · 系统调试"
+  short_description: "在既有项目协作规范下，定位跨组件故障、偶发异常或难以复现的回归并记录验证依据"
+  default_prompt: "请用 $fr-debug 定位跨组件故障、偶发异常或难以复现的回归。"
+policy:
+  allow_implicit_invocation: false

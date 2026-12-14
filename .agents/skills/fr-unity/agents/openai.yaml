@@ -1,0 +1,6 @@
+interface:
+  display_name: "FateRogue · Unity 工程"
+  short_description: "在既有项目协作规范下，检查 Unity 生命周期、配置资产或物理判定并记录验证依据"
+  default_prompt: "请用 $fr-unity 检查 Unity 生命周期、配置资产或物理判定。"
+policy:
+  allow_implicit_invocation: false

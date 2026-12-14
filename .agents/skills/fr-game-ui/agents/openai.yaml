@@ -1,0 +1,6 @@
+interface:
+  display_name: "FateRogue · 游戏界面"
+  short_description: "在既有项目协作规范下，设计 HUD、卡牌拖放或一次性效果结算并记录验证依据"
+  default_prompt: "请用 $fr-game-ui 设计 HUD、卡牌拖放或一次性效果结算。"
+policy:
+  allow_implicit_invocation: false

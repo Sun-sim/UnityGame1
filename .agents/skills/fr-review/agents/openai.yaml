@@ -1,0 +1,6 @@
+interface:
+  display_name: "FateRogue · 代码审查"
+  short_description: "在既有项目协作规范下，按任务边界审查分支或核实审查意见并记录验证依据"
+  default_prompt: "请用 $fr-review 按任务边界审查分支或核实审查意见。"
+policy:
+  allow_implicit_invocation: false

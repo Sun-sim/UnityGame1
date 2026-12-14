@@ -1,0 +1,6 @@
+interface:
+  display_name: "FateRogue · 战斗表现"
+  short_description: "在既有项目协作规范下，调校命中反馈、敌人状态或动作衔接并记录验证依据"
+  default_prompt: "请用 $fr-combat 调校命中反馈、敌人状态或动作衔接。"
+policy:
+  allow_implicit_invocation: false
