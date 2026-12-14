@@ -2,6 +2,7 @@ using System;
 using FateRogue.Combat;
 using FateRogue.Core;
 using FateRogue.Enemy;
+using FateRogue.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -16,6 +17,11 @@ namespace FateRogue.Cards
         [SerializeField] private Transform enemyRoot;
         [SerializeField] private Camera targetCamera;
         [SerializeField, Min(0.05f)] private float highlightDuration = 0.25f;
+        [SerializeField] private DemoCardHud demoHud;
+        private IDisposable selectionPause;
+        private bool releasing;
+        private Vector2 dragOrigin;
+        private bool moved;
 
         private CardSlots slots;
         private CardSlots.PlayRequest request;
@@ -26,7 +32,7 @@ namespace FateRogue.Cards
 
         public event Action StateChanged;
 
-        public bool IsPlaying => request != null;
+        public bool IsPlaying => selectionPause != null || request != null;
         public Collider HighlightedCollider => hitbox;
         public Camera TargetCamera => targetCamera ? targetCamera : Camera.main;
         public float HighlightProgress => Mathf.Clamp01(
@@ -42,15 +48,25 @@ namespace FateRogue.Cards
             var keyboard = Keyboard.current;
             if (!IsPlaying)
             {
-                if (keyboard != null && keyboard.digit1Key.wasPressedThisFrame
-                    && enemyRoot && enemyRoot.gameObject.activeInHierarchy && TargetCamera
+                if (!enemyRoot || !enemyRoot.gameObject.activeInHierarchy || !slots.isActiveAndEnabled || keyboard == null)
+                    return;
+
+                if (demoHud)
+                {
+                    if (!keyboard.fKey.wasPressedThisFrame || !demoHud.isActiveAndEnabled
+                        || !TargetCamera || !demoHud.Open())
+                        return;
+                    selectionPause = WorldPause.Shared.AcquirePause();
+                    StateChanged?.Invoke();
+                }
+                else if (keyboard.digit1Key.wasPressedThisFrame && TargetCamera
                     && slots.TryBeginPlay(0, WorldPause.Shared, out request))
                     StateChanged?.Invoke();
 
                 return;
             }
 
-            if (!enemyRoot || !enemyRoot.gameObject.activeInHierarchy
+            if (!enemyRoot || !enemyRoot.gameObject.activeInHierarchy || !TargetCamera
                 || !slots.isActiveAndEnabled || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame))
             {
                 cancelRequested = true;
@@ -58,12 +74,71 @@ namespace FateRogue.Cards
             }
 
             var mouse = Mouse.current;
-            if (ReferenceEquals(confirmedTarget, null) && mouse != null && mouse.leftButton.wasPressedThisFrame)
+            if (releasing)
+                return;
+
+            if (demoHud)
+            {
+                if (mouse == null || !demoHud.isActiveAndEnabled)
+                {
+                    cancelRequested = true;
+                    return;
+                }
+                Vector2 pointer = mouse.position.ReadValue();
+                if (selectionPause != null)
+                {
+                    int slot = demoHud.Hover(pointer);
+                    if (slot < 0 || !mouse.leftButton.wasPressedThisFrame)
+                        return;
+                    if (!slots.TryBeginPlay(slot, WorldPause.Shared, out request))
+                    {
+                        cancelRequested = true;
+                        return;
+                    }
+                    selectionPause.Dispose();
+                    selectionPause = null;
+                    dragOrigin = pointer;
+                    moved = false;
+                    demoHud.Drag(slot);
+                }
+                // 避免按下牌面后原地松开时选中牌下方的敌人。
+                moved |= (pointer - dragOrigin).sqrMagnitude >= 36f;
+                if (!moved)
+                {
+                    cancelRequested = !mouse.leftButton.isPressed;
+                    return;
+                }
+                if (!ReferenceEquals(confirmedTarget, null) && (!confirmedTarget || GetLiveTarget(hitbox) != confirmedTarget))
+                {
+                    cancelRequested = true;
+                    return;
+                }
+                SelectTarget(pointer);
+                if (mouse.leftButton.isPressed)
+                    return;
+                if (!confirmedTarget || !mouse.leftButton.wasReleasedThisFrame)
+                {
+                    cancelRequested = true;
+                    return;
+                }
+            }
+            else
+            {
+                if (mouse == null || !mouse.leftButton.wasPressedThisFrame)
+                    return;
                 SelectTarget(mouse.position.ReadValue());
+                if (!confirmedTarget)
+                    return;
+            }
+            releasing = true;
+            highlightStarted = Time.unscaledTimeAsDouble;
+            StateChanged?.Invoke();
         }
 
         private void SelectTarget(Vector2 pointer)
         {
+            confirmedTarget = null;
+            hitbox = null;
             Camera camera = TargetCamera;
             if (!camera || !camera.pixelRect.Contains(pointer))
                 return;
@@ -83,8 +158,6 @@ namespace FateRogue.Cards
 
             confirmedTarget = target;
             hitbox = hit.collider;
-            highlightStarted = Time.unscaledTimeAsDouble;
-            StateChanged?.Invoke();
         }
 
         private Health GetLiveTarget(Collider collider)
@@ -116,7 +189,7 @@ namespace FateRogue.Cards
 
             if (!confirmedTarget || GetLiveTarget(hitbox) != confirmedTarget)
                 Finish(null);
-            else if (HighlightProgress >= 1f)
+            else if (releasing && HighlightProgress >= 1f)
                 Finish(confirmedTarget);
         }
 
@@ -126,23 +199,38 @@ namespace FateRogue.Cards
                 Finish(null);
         }
 
+        internal void CancelFromHud()
+        {
+            if (IsPlaying)
+                Finish(null);
+        }
+
+        internal bool Releasing => releasing;
+
         private void Finish(IDamageable target)
         {
             CardSlots.PlayRequest play = request;
+            selectionPause?.Dispose();
+            selectionPause = null;
             request = null;
+            releasing = false;
             confirmedTarget = null;
             hitbox = null;
             cancelRequested = false;
 
             try
             {
+                if (play == null)
+                    return;
                 if (target == null)
                     slots.TryCancelPlay(play);
-                else
-                    slots.TryConfirmPlay(play, target);
+                else if (slots.TryConfirmPlay(play, target) && demoHud)
+                    demoHud.Impact(play.Card.Damage);
             }
             finally
             {
+                if (demoHud)
+                    demoHud.Close();
                 StateChanged?.Invoke();
             }
         }
