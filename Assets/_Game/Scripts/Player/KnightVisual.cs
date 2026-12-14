@@ -16,6 +16,7 @@ namespace FateRogue.Player
         private Vector3 previousPosition;
         private int state;
         private float phase;
+        private float swingSpeed = 1f;
 
         private static int[] DirectionStates(string action)
         {
@@ -39,8 +40,9 @@ namespace FateRogue.Player
             state = 0;
         }
 
-        internal void PlayAttack()
+        internal void PlayAttack(float attackSpeed)
         {
+            swingSpeed = attackSpeed;
             // 横斩在原片约 20% 处经过正前方，跳过预备动作以匹配即时判伤。
             SetPose(Attack, 0.19f, 0f);
             animator.Update(0f);
@@ -97,7 +99,7 @@ namespace FateRogue.Player
             }
             else if (state == Attack && phase < 0.79f)
             {
-                SetPose(Attack, phase + Time.deltaTime * 2.2f, 0f);
+                SetPose(Attack, phase + Time.deltaTime * 2.2f * swingSpeed, 0f);
             }
             else if (speed > 0.1f)
             {

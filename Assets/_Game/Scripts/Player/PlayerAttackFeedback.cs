@@ -17,13 +17,13 @@ namespace FateRogue.Player
 
         private readonly List<(LineRenderer line, Color color, double started, float duration)> effects = new();
 
-        internal void PlaySwing(Vector3 origin, Vector3 forward, float range, float angle, int stage = 0)
+        internal void PlaySwing(Vector3 origin, Vector3 forward, float range, float angle, int stage, float attackSpeed)
         {
             if (!isActiveAndEnabled)
                 return;
 
             if (visual && stage == 0)
-                visual.PlayAttack();
+                visual.PlayAttack(attackSpeed);
             if (!swingMaterial)
                 return;
 
