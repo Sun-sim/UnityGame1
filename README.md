@@ -29,3 +29,7 @@ WASD 移动，鼠标瞄准，左键点按或长按连招，空格冲刺，冲刺
 - `Assets/_Game` 存放项目自身资源与脚本；`Assets/ThirdParty` 预留给第三方资源。
 - [协作规范](AGENTS.md) · [游戏企划](Docs/GDD.md) · [技术架构](Docs/Architecture.md)
 - [开发路线](Docs/Roadmap.md) · [任务清单](Docs/Tasks.md) · [技术与设计决策](Docs/Decisions.md) · [变更记录](Docs/Changelog.md)
+
+## 学习入口
+
+从 [学习清单](Docs/Learning/Checkpoints.md) 选择模块。[Demo 0.3 交接](Docs/Learning/Demo03.md) 提供固定版本源码、关键调用、测试边界与自检问题。

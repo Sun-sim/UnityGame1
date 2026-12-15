@@ -123,3 +123,9 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 - 验收分支 review/demo03-cards-boss 在 2dc01aa 组合卡牌 5ead1d6 和三阶段首领原型 77d5fbe。玩家反馈分支仍位于任务基线 05b4808，未纳入。主线待制作人确认。
 - D01 改查在途弹丸，预留首领前两次攻击的时间和玩家生命。D03 检查横扫、躲开坠击、五发扇射单次命中、死亡清理。DX11 下 D01RunCheck、D03EnemyCheck、CardEffectsCheck、D04CardCheck、BossReworkCheck 全部通过，见 Logs/accept03-*.log。流程测试有加速扣血，不代表自然通关。
 - 修复顶部目标与关卡文字重叠。选牌时暂隐顶部房间、波次及首领血条。复跑 D01、CardEffectsCheck 并复核 Logs/CardFX/04-lock.png。末敌命中余韵可能因结算中断。手感和难度待制作人试玩。
+
+## Demo 0.3 · 组合验收完成
+
+- 主线源码 eb4b564。合入玩家反馈 f52017d、卡牌演出 13ce943 和守卫原型 77d5fbe，保留十战路线、决战休整与选牌遮挡修复。三项实现均已入主线。
+- Unity 6000.3.30f1 DX11 在玩家工作树复跑 PlayerFeedbackCheck、TravelerComboCheck、CardEffectsCheck、D01RunCheck、BossReworkCheck、D03EnemyCheck、D04CardCheck。七组退出码均为 0，日志见该工作树 Logs/final03-*.log。工作树保留本机原有移动渲染设置与材质差异，未验证干净克隆和独立构建。
+- 自动化采用加速清场，不代表自然通关。密集战斗可读性、末击演出和难度待制作人试玩。后续两职业与两阶段首领见 GDD。个人进度见 [学习交接](Learning/Demo03.md)。

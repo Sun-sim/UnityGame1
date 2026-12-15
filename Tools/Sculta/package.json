@@ -1,0 +1,5 @@
+{
+  "name": "faterogue-sculta",
+  "private": true,
+  "dependencies": { "sculta-3d": "0.4.6" }
+}
