@@ -126,7 +126,7 @@ namespace FateRogue.Tests
                     {
                         Check(run.State==DemoRun.Phase.Route && run.Wave==number-1,"岔路 "+number);
                         var health=Object.FindFirstObjectByType<PlayerDamageReceiver>().Health;
-                        if(checkRewards && health.CurrentHealth>30) health.TryApplyDamage(14);
+                        if(checkRewards && health.CurrentHealth>85) health.TryApplyDamage(14);
                         float before=health.CurrentHealth;
                         await Press(number%2==0 ? Key.Digit1 : Key.Digit2);
                         var kind=run.CurrentRoute;
@@ -198,15 +198,15 @@ namespace FateRogue.Tests
                         var shooter=room.Enemies[0];
                         int expected=i==4 ? 5 : 3;
                         var orbs=shooter.GetComponentsInChildren<Transform>(true).Where(t=>t.name.Contains("Orb(Clone)")).ToArray();
-                        double deadline=Time.realtimeSinceStartupAsDouble+4;
+                        double deadline=Time.realtimeSinceStartupAsDouble+30;
                         while(!orbs.Any(t=>t.gameObject.activeInHierarchy) && Time.realtimeSinceStartupAsDouble<deadline) await Frames(1);
                         Check(orbs.Count(t=>t.gameObject.activeInHierarchy)==expected,"实际发射 "+expected+" 枚");
                         if(i==4)
                         {
                             await Press(Key.F);
-                            var position=orbs[0].position;
+                            var live=orbs.First(t=>t.gameObject.activeInHierarchy); var position=live.position;
                             await Frames();
-                            Check(Time.timeScale==0 && orbs[0].position==position,"时停冻结首领弹道");
+                            Check(Time.timeScale==0 && live.gameObject.activeInHierarchy && live.position==position,"时停冻结首领弹道");
                             await Press(Key.Escape);
                         }
                     }
@@ -220,8 +220,8 @@ namespace FateRogue.Tests
                         foreach(var member in room.Enemies)
                             Check(Vector3.Distance(member.transform.position,Object.FindFirstObjectByType<PlayerCombat>().transform.position)>3.5f,"增援距离");
                     }
-                    int shots = i==4 ? 5 : 3;
-                    Check(room.Enemies.Any(e=>e.GetComponentsInChildren<Transform>(true).Count(t=>t.name.Contains("Orb(Clone)"))==shots),"扇射数量");
+                    int shots = 3;
+                    if(i<4) Check(room.Enemies.Any(e=>e.GetComponentsInChildren<Transform>(true).Count(t=>t.name.Contains("Orb(Clone)"))==shots),"扇射数量");
                     // 只预置残血，最后一击必须经过玩家输入、连招判伤和同步清场回调。
                     for(int j=1;j<room.Enemies.Count;j++)
                         room.Enemies[j].GetComponent<Health>().TryApplyDamage(99999);

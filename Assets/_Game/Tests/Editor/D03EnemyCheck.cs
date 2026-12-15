@@ -169,28 +169,39 @@ namespace FateRogue.Tests
                 Place(PlayerStart);
                 hp = player.Health.CurrentHealth;
                 var boss = Spawn("Boss", 2.1f);
-                await Frames(37);
+                var driver = boss.GetComponent<BossAttackDriver>();
+                async Awaitable WaitAttack(BossAttackKind kind)
+                {
+                    for(int frame=0;frame<480;frame++)
+                    {
+                        if(driver.CurrentAttack==kind && Warning(boss)) return;
+                        await Frames(1);
+                    }
+                    throw new Exception("未见首领预警 "+kind);
+                }
+                await WaitAttack(BossAttackKind.Sweep);
                 CheckCard(boss);
-                Check(Warning(boss) && player.Health.CurrentHealth == hp, "Boss 范围重击预警");
+                Check(player.Health.CurrentHealth == hp, "横扫预警无提前伤害");
+                await Frames(55);
+                Check(player.Health.CurrentHealth == hp - 18, "横扫单次伤害");
+                await WaitAttack(BossAttackKind.Slam);
                 Capture("04-BossSlam");
-                await Frames(43);
-                Check(player.Health.CurrentHealth == hp - 28, "Boss 重击单次伤害");
-                Place(PlayerStart + Vector3.back * 2f);
-                await Frames(114);
-                Check(Warning(boss), "Boss 交替扇射预警");
+                await Frames(28);
+                Place(PlayerStart + Vector3.right * 3.6f);
+                await WaitAttack(BossAttackKind.Fan);
+                Check(player.Health.CurrentHealth == hp - 18, "躲开锁定落点");
                 Capture("05-BossVolley");
-                await Frames(44);
-                Check(boss.GetComponentsInChildren<Transform>().Count(t => t.name.Contains("Orb(Clone)")) == 3, "扇射三条弹道");
+                for(int frame=0;frame<90 && !Bolt(boss);frame++) await Frames(1);
+                Check(boss.GetComponentsInChildren<Transform>().Count(t=>t.name.Contains("Orb(Clone)"))==5,"五发扇射");
                 Capture("06-BossProjectiles");
-                await Frames(48);
-                Check(player.Health.CurrentHealth == hp - 46, "扇射只结算一次");
+                await Frames(80);
+                Check(player.Health.CurrentHealth == hp - 30, "扇射只结算一次");
                 Place(PlayerStart);
-                await Frames(83);
-                Check(Warning(boss), "Boss 再次进入重击");
+                await WaitAttack(BossAttackKind.Sweep);
                 boss.GetComponent<Health>().TryApplyDamage(10000);
                 Check(!Warning(boss) && !boss.GetComponent<CharacterController>().enabled, "死亡清除预警和碰撞");
                 await Frames(85);
-                Check(player.Health.CurrentHealth == hp - 46, "死亡无延迟伤害");
+                Check(player.Health.CurrentHealth == hp - 30, "死亡无延迟伤害");
                 Object.Destroy(boss.gameObject);
                 await Frames(2);
                 var melee = Spawn("Enemy", 4, -1.5f);
@@ -204,7 +215,7 @@ namespace FateRogue.Tests
                 Check(!Bolt(ranger) && !Warning(ranger), "禁用取消在途弹道");
                 melee.SetTarget(null);
                 await Frames(65);
-                Check(player.Health.CurrentHealth == hp - 46, "禁用后无延迟伤害");
+                Check(player.Health.CurrentHealth == hp - 30, "禁用后无延迟伤害");
                 Object.Destroy(melee.gameObject);
                 Object.Destroy(ranger.gameObject);
                 await Frames(2);
@@ -215,7 +226,7 @@ namespace FateRogue.Tests
                 ranger.GetComponent<Health>().TryApplyDamage(10000);
                 Check(!Bolt(ranger) && !Warning(ranger), "射手死亡清除在途弹道");
                 await Frames(55);
-                Check(player.Health.CurrentHealth == hp - 46, "弹道清除后无补伤");
+                Check(player.Health.CurrentHealth == hp - 30, "弹道清除后无补伤");
                 Object.Destroy(ranger.gameObject);
                 await Frames(2);
                 Place(PlayerStart);
@@ -224,15 +235,15 @@ namespace FateRogue.Tests
                 player.transform.rotation = Quaternion.LookRotation(Vector3.right);
                 Check(player.GetComponent<PlayerCombat>().TryDash(), "旅者冲刺启动");
                 await Frames(55);
-                Check(player.Health.CurrentHealth == hp - 46, "旅者冲刺躲避精英");
+                Check(player.Health.CurrentHealth == hp - 30, "旅者冲刺躲避精英");
                 Object.Destroy(elite.gameObject);
                 await Frames(2);
                 Place(PlayerStart);
                 boss = Spawn("Boss", 2.1f);
-                await Frames(42);
+                await Frames(19);
                 Place(PlayerStart + Vector3.back * 1.8f);
                 await Frames(38);
-                Check(player.Health.CurrentHealth == hp - 46, "离开重击预警圈可躲避");
+                Check(player.Health.CurrentHealth == hp - 30, "离开横扫范围可躲避");
                 Debug.Log("D03 ALL PASSED");
                 result = 0;
             }

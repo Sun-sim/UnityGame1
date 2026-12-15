@@ -117,3 +117,9 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 - Demo 普攻前两段移速 80%，第三段 55%。第三击命中后锁定冲刺 0.12 秒，期间允许预输入在窗口结束时冷却就绪的冲刺。时停冻结计时，战斗禁用清除输入。伤害及冲刺无敌时长未改。
 - Unity DX11 Play Mode 通过 D01RunCheck、TravelerComboCheck、D03EnemyCheck、D04CardCheck。Logs/road2-D01RunCheck.log 覆盖路线组合、奖励、三种休整、十战胜负重开、三击 66 点、第三击后摇速度 2.75 及预输入闪避。其他记录见 Logs/road-*.log。
 - 流程验证通过直接扣血加快清场，未验证自然通关时长、实际难度、路线鼠标点击和独立构建。待制作人试玩后评估移动限制、补给收益及房间重复感。
+
+## Demo 0.3 卡牌与守卫组合验收
+
+- 验收分支 review/demo03-cards-boss 在 2dc01aa 组合卡牌 5ead1d6 和三阶段首领原型 77d5fbe。玩家反馈分支仍位于任务基线 05b4808，未纳入。主线待制作人确认。
+- D01 改查在途弹丸，预留首领前两次攻击的时间和玩家生命。D03 检查横扫、躲开坠击、五发扇射单次命中、死亡清理。DX11 下 D01RunCheck、D03EnemyCheck、CardEffectsCheck、D04CardCheck、BossReworkCheck 全部通过，见 Logs/accept03-*.log。流程测试有加速扣血，不代表自然通关。
+- 修复顶部目标与关卡文字重叠。选牌时暂隐顶部房间、波次及首领血条。复跑 D01、CardEffectsCheck 并复核 Logs/CardFX/04-lock.png。末敌命中余韵可能因结算中断。手感和难度待制作人试玩。

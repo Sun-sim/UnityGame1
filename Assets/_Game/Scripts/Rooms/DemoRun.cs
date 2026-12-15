@@ -298,14 +298,18 @@ namespace FateRogue.Rooms
                 Block(new Rect(24,24,260,48),dark);
                 Block(new Rect(24,67,260*hp.CurrentHealth/hp.MaxHealth,5),mint);
                 Label(new Rect(24,24,260,42),$"生命   {hp.CurrentHealth:0} / {hp.MaxHealth:0}",20,mint);
-                if (Wave < BossRoom)
-                    Label(new Rect(x-150,54,300,30),nextPackAt > 0 ? "援军正在接近" : $"第 {Pack} / 2 波",17,mint);
-                Label(new Rect(x-205,16,410,42),$"{Wave:00} / {BossRoom}     {RoomTitle}     剩余 {room.AliveEnemyCount}",21,gold);
-                if (Wave == BossRoom)
+                // 选牌时给画面上沿的目标和锁定标记留出空间。
+                if (!cards.IsPlaying)
                 {
-                    var target = room.Enemies[0].GetComponent<Health>();
-                    Block(new Rect(x-185,62,370,7), dark);
-                    Block(new Rect(x-185,62,370*target.CurrentHealth/target.MaxHealth,7),gold);
+                    if (Wave < BossRoom)
+                        Label(new Rect(x-150,54,300,30),nextPackAt > 0 ? "援军正在接近" : $"第 {Pack} / 2 波",17,mint);
+                    Label(new Rect(x-205,16,410,42),$"{Wave:00} / {BossRoom}     {RoomTitle}     剩余 {room.AliveEnemyCount}",21,gold);
+                    if (Wave == BossRoom)
+                    {
+                        var target = room.Enemies[0].GetComponent<Health>();
+                        Block(new Rect(x-185,62,370,7), dark);
+                        Block(new Rect(x-185,62,370*target.CurrentHealth/target.MaxHealth,7),gold);
+                    }
                 }
             }
             else if (State != Phase.Restarting)
