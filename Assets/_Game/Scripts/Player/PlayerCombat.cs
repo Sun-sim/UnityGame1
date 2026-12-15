@@ -44,6 +44,17 @@ namespace FateRogue.Player
         private double dashEndTime;
         private float nextAttackTime;
         private double nextDashTime;
+        private double committedUntil;
+        private bool pendingDodge;
+        internal float MoveFactor => build == null || !action || step == 4 ? 1f : step == 3 ? .55f : .8f;
+        internal float DashWait => Mathf.Max(0, (float)(System.Math.Max(nextDashTime, committedUntil) - Time.timeAsDouble));
+
+        internal void ReadDash(bool pressed)
+        {
+            if (pressed && Time.timeAsDouble < committedUntil && nextDashTime <= committedUntil)
+                pendingDodge = true;
+            if (pressed || pendingDodge) TryDash();
+        }
         private double invulnerableUntil;
         private float damageMultiplier = 1f;
         private float attackSpeedMultiplier = 1f;
@@ -100,6 +111,8 @@ namespace FateRogue.Player
 
         internal void ResetChain()
         {
+            committedUntil = 0;
+            pendingDodge = false;
             action = null;
             step = 0;
             chainUntil = 0;
@@ -208,7 +221,11 @@ namespace FateRogue.Player
             if (landed && stage != 0)
             {
                 ChargedDamage = 0;
-                if (stage == 3) FinisherHit?.Invoke();
+                if (stage == 3)
+                {
+                    if (build != null && isActiveAndEnabled) committedUntil = Time.timeAsDouble + .12;
+                    FinisherHit?.Invoke();
+                }
                 if (stage == 4 && build != null && build.Paired(RunBuild.Path.Dash))
                     nextDashTime -= .3;
                 if (stop) stop.Request(hitStopSeconds);
@@ -221,7 +238,7 @@ namespace FateRogue.Player
         public bool TryDash()
         {
             double now = Time.timeAsDouble;
-            if (!CanAct || IsDashing || now < nextDashTime)
+            if (!CanAct || IsDashing || now < nextDashTime || now < committedUntil)
                 return false;
 
             ResetChain();

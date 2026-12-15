@@ -33,7 +33,7 @@ namespace FateRogue.Tests
                 SessionState.EraseBool(Flag);
                 if (Application.isBatchMode)
                 {
-                    double deadline = EditorApplication.timeSinceStartup + 75;
+                    double deadline = EditorApplication.timeSinceStartup + 135;
                     EditorApplication.update += () =>
                     {
                         if (EditorApplication.isPaused || EditorApplication.timeSinceStartup > deadline)
@@ -57,6 +57,16 @@ namespace FateRogue.Tests
 
         static void VerifyBuild()
         {
+            var route=new ForestRoute();
+            var paths=new System.Collections.Generic.List<ForestRoute.Kind>();
+            for(int cleared=3;cleared<=8;cleared++)
+            {
+                route.Roll(cleared);
+                if(route.Left==route.Right) throw new Exception("路线重复");
+                paths.Add(route.Left);
+                paths.Add(route.Right);
+            }
+            Check(paths.GroupBy(p=>p).Count(g=>g.Count()==4)==3,"六次岔路每类各出现四次");
             int links = 0;
             var seen = new System.Collections.Generic.HashSet<RunBuild.Perk>();
             for (int seed = 0; seed < 3000; seed++)
@@ -110,10 +120,36 @@ namespace FateRogue.Tests
                 Check(run.State==DemoRun.Phase.Title && run.gameObject.scene.buildIndex==0,"标题和构建入口");
                 await Press(Key.Enter);
                 var slots=Object.FindFirstObjectByType<CardSlots>();
+                async Awaitable TraverseRoutes(bool checkRewards)
+                {
+                    for (int number=4; number<ForestRoute.BossRoom; number++)
+                    {
+                        Check(run.State==DemoRun.Phase.Route && run.Wave==number-1,"岔路 "+number);
+                        var health=Object.FindFirstObjectByType<PlayerDamageReceiver>().Health;
+                        if(checkRewards && health.CurrentHealth>30) health.TryApplyDamage(14);
+                        float before=health.CurrentHealth;
+                        await Press(number%2==0 ? Key.Digit1 : Key.Digit2);
+                        var kind=run.CurrentRoute;
+                        for(int pack=1; pack<=2; pack++)
+                        {
+                            var group=Object.FindFirstObjectByType<SingleCombatRoom>();
+                            Check(run.State==DemoRun.Phase.Fight && run.Wave==number && run.Pack==pack &&
+                                group.AliveEnemyCount is >=4 and <=5, $"第{number}战 {kind} 第{pack}波");
+                            foreach(var member in group.Enemies) member.GetComponent<Health>().TryApplyDamage(99999);
+                            double deadline=Time.realtimeSinceStartupAsDouble+4;
+                            while(run.State==DemoRun.Phase.Fight && run.Pack==pack && Time.realtimeSinceStartupAsDouble<deadline)
+                                await Frames(1);
+                        }
+                        float heal=kind==ForestRoute.Kind.Ridge ? 0 : kind==ForestRoute.Kind.Grove ? 8 : 12;
+                        Check(health.CurrentHealth==Mathf.Min(health.MaxHealth,before+heal),"路线生命奖励");
+                        if(kind!=ForestRoute.Kind.Grove) Check(slots.GetCard(1),"路线补牌");
+                    }
+                    Check(run.State==DemoRun.Phase.Rest && run.Wave==9,"第九战后休整");
+                }
                 for(int i=1;i<=4;i++)
                 {
                     var room=Object.FindFirstObjectByType<SingleCombatRoom>();
-                    Check(run.State==DemoRun.Phase.Fight && run.Wave==i && room.AliveEnemyCount==new[]{4,5,3,1}[i-1] && run.Pack==1,"第"+i+"战");
+                    Check(run.State==DemoRun.Phase.Fight && run.Wave==(i==4?ForestRoute.BossRoom:i) && room.AliveEnemyCount==new[]{4,5,3,1}[i-1] && run.Pack==1,"第"+run.Wave+"战");
                     if(i==1)
                     {
                         Check(room.Enemies[0].GetComponent<Health>().MaxHealth==69,"近战生命");
@@ -212,7 +248,7 @@ namespace FateRogue.Tests
                         while(run.State==DemoRun.Phase.Fight && Time.realtimeSinceStartupAsDouble<limit)
                             await Frames(1);
                         Check(exception==null && remaining.IsDead && room.AliveEnemyCount==0
-                            && !hero.enabled && Time.timeScale==1,"第"+i+"战普攻清场并恢复时间 "+exception);
+                            && !hero.enabled && Time.timeScale==1,"第"+run.Wave+"战普攻清场并恢复时间 "+exception);
                     }
                     finally { Application.logMessageReceived-=Observe; }
                     await Frames();
@@ -227,12 +263,12 @@ namespace FateRogue.Tests
                         await Press(i==1?Key.Digit1:Key.Digit2);
                         if (i==3)
                         {
-                            Check(run.State==DemoRun.Phase.Rest && run.Wave==3,"第三战强化后休整");
+                            await TraverseRoutes(true);
                             var hp=Object.FindFirstObjectByType<PlayerDamageReceiver>().Health;
-                            hp.TryApplyDamage(35);
+                            if(hp.CurrentHealth>70) hp.TryApplyDamage(35);
                             float before=hp.CurrentHealth;
                             await Press(Key.Digit1);
-                            Check(hp.CurrentHealth==before+30 && run.Wave==4,"休整恢复最大生命的三成");
+                            Check(hp.CurrentHealth==before+30 && run.Wave==ForestRoute.BossRoom,"休整恢复最大生命的三成");
                         }
                     }
                 }
@@ -243,6 +279,38 @@ namespace FateRogue.Tests
                 Check(run.State==DemoRun.Phase.Title && !Object.FindFirstObjectByType<CardSlots>().GetCard(1),"胜利重开清空奖励");
                 await Press(Key.Enter);
                 var body=Object.FindFirstObjectByType<PlayerDamageReceiver>().GetComponent<CharacterController>();
+                var firstRoom=Object.FindFirstObjectByType<SingleCombatRoom>();
+                foreach(var enemy in firstRoom.Enemies) enemy.SetTarget(null);
+                var dummyEnemy=firstRoom.Enemies[0];
+                dummyEnemy.transform.position=body.transform.position+Vector3.forward*1.5f;
+                Physics.SyncTransforms();
+                int oldRate=Time.captureFramerate;
+                try
+                {
+                    Time.captureFramerate=60;
+                    var aim=Camera.main.WorldToScreenPoint(dummyEnemy.transform.position);
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=aim}.WithButton(MouseButton.Left));
+                    var hp=dummyEnemy.GetComponent<Health>();
+                    double deadline=Time.realtimeSinceStartupAsDouble+6;
+                    while(hp.CurrentHealth>3 && Time.realtimeSinceStartupAsDouble<deadline) await Frames(1);
+                    Check(hp.CurrentHealth==3,"未强化三击合计 66");
+                    InputSystem.QueueStateEvent(mouse,new MouseState{position=aim});
+                    while(Time.timeScale==0 && Time.realtimeSinceStartupAsDouble<deadline) await Frames(1);
+                    var combat=body.GetComponent<PlayerCombat>();
+                    Check(!combat.TryDash(),"终结命中后不能立即冲刺");
+                    InputSystem.QueueStateEvent(kb,new KeyboardState(Key.Space,Key.D));
+                    await Frames(2);
+                    InputSystem.QueueStateEvent(kb,new KeyboardState(Key.D));
+                    float startX=body.transform.position.x;
+                    await Frames(2);
+                    float speed=(body.transform.position.x-startX)*30;
+                    Check(!combat.IsInvulnerable && Mathf.Abs(speed-2.75f)<.2f,"终结后摇移动速度 "+speed);
+                    await Frames(6);
+                    Check(combat.IsInvulnerable,"提前按下的闪避在后摇限制结束后执行");
+                    InputSystem.QueueStateEvent(kb,new KeyboardState());
+                    await Frames(16);
+                }
+                finally { Time.captureFramerate=oldRate; }
                 body.enabled=false;
                 body.transform.position=Vector3.forward*10.8f;
                 body.enabled=true;
@@ -274,6 +342,7 @@ namespace FateRogue.Tests
                         }
                         await Press(wave==2 ? Key.Enter : Key.Digit1);
                     }
+                    await TraverseRoutes(false);
                     Check(run.State==DemoRun.Phase.Rest && slots.GetCard(1),"满槽进入休整");
                     await Press(Key.Digit1);
                     await Press(Key.Digit2);
@@ -286,7 +355,7 @@ namespace FateRogue.Tests
                         Object.Destroy(dummy);
                     }
                     await Press(pick);
-                    Check(run.Wave==4 && run.State==DemoRun.Phase.Fight && slots.GetCard(1),"休整后进入决战 "+pick);
+                    Check(run.Wave==ForestRoute.BossRoom && run.State==DemoRun.Phase.Fight && slots.GetCard(1),"休整后进入决战 "+pick);
                     Object.FindFirstObjectByType<PlayerDamageReceiver>().TryApplyDamage(99999);
                     await Frames();
                     await Press(Key.R);

@@ -70,8 +70,7 @@ namespace FateRogue.Player
 
             if (combat && combat.isActiveAndEnabled)
             {
-                if (dash.WasPressedThisFrame())
-                    combat.TryDash();
+                combat.ReadDash(dash.WasPressedThisFrame());
                 if (combat.TryGetDashDisplacement(out Vector3 displacement))
                 {
                     if (displacement != Vector3.zero)
@@ -80,7 +79,8 @@ namespace FateRogue.Player
                 }
             }
 
-            characterController.SimpleMove(ReadMoveDirection() * moveSpeed);
+            float factor = combat && combat.isActiveAndEnabled ? combat.MoveFactor : 1f;
+            characterController.SimpleMove(ReadMoveDirection() * (moveSpeed * factor));
         }
 
         private void LateUpdate()

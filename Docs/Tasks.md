@@ -109,3 +109,11 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 - Boss 根节点仅挂一个实现 FateRogue.Enemy.IEnemyAttackDriver 的 MonoBehaviour。EnemyController 负责调用 Tick 和 Clear，驱动自身禁用也要清理。现有 DemoEnemyAttack 已接入。新 Boss 自行配置弹幕，房间仍按 1.15 倍设置生命。
 - DX11 Play Mode 的 D01RunCheck、D03EnemyCheck、D04CardCheck 通过。D01 首轮测试在战败重开后沿用旧场景对象，改为重新获取后通过三种休整选项和无效选择检查。日志见 Logs/rest2-D01RunCheck.log 和 Logs/rest-D0*.log。
 - 仍为旧 Boss。新招式、血条阶段刻度、镜头及新 Boss 回归待集成。休整页鼠标交互及平衡待试玩。
+
+## 2026-12-15 · Demo 0.3 十战路线与普攻节奏（待试玩）
+
+- DemoRun 保留第 1、3 战强化及第 2 战补给。ForestRoute 在第 4～9 战各提供两条路线，每三次选择中每种路线出现两次。第 7 战起增加第二波压力。第 9 战后休整，第 10 战仍用原首领，待集成新 Boss。各战复用暗林场地。
+- 荆棘林地回复 8 点生命，风啸高地补一张牌，失落神殿回复 12 点并补一张牌。满血不溢出，满槽不替换。玩家按 1、2 或点击选择，战后显示实际奖励。
+- Demo 普攻前两段移速 80%，第三段 55%。第三击命中后锁定冲刺 0.12 秒，期间允许预输入在窗口结束时冷却就绪的冲刺。时停冻结计时，战斗禁用清除输入。伤害及冲刺无敌时长未改。
+- Unity DX11 Play Mode 通过 D01RunCheck、TravelerComboCheck、D03EnemyCheck、D04CardCheck。Logs/road2-D01RunCheck.log 覆盖路线组合、奖励、三种休整、十战胜负重开、三击 66 点、第三击后摇速度 2.75 及预输入闪避。其他记录见 Logs/road-*.log。
+- 流程验证通过直接扣血加快清场，未验证自然通关时长、实际难度、路线鼠标点击和独立构建。待制作人试玩后评估移动限制、补给收益及房间重复感。

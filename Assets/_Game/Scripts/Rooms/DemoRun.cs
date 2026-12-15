@@ -15,7 +15,7 @@ namespace FateRogue.Rooms
 {
     public sealed class DemoRun : MonoBehaviour
     {
-        public enum Phase { Title, Fight, Upgrade, Rest, Supply, Victory, Defeat, Restarting }
+        public enum Phase { Title, Fight, Upgrade, Route, Rest, Supply, Victory, Defeat, Restarting }
         public Phase State { get; private set; }
         public int Wave { get; private set; }
 
@@ -34,7 +34,17 @@ namespace FateRogue.Rooms
         private int finishers;
         private bool supplied;
         private GUIStyle text;
-        private readonly string[] titles = { "林间遭遇", "箭雨伏击", "精英猎场", "遗迹守卫" };
+        private const int BossRoom = ForestRoute.BossRoom;
+        private readonly ForestRoute route = new();
+        public ForestRoute.Kind CurrentRoute { get; private set; }
+        private string rewardMessage = "";
+        private string RoomTitle => Wave switch
+        {
+            BossRoom => "遗迹守卫",
+            <= 3 => titles[Wave-1],
+            _ => ForestRoute.Title(CurrentRoute)
+        };
+        private readonly string[] titles = { "林间遭遇", "箭雨伏击", "精英猎场" };
         private readonly Color gold = new Color32(243, 205, 139, 255);
         private readonly Color mint = new Color32(136, 233, 207, 255);
 
@@ -102,7 +112,8 @@ namespace FateRogue.Rooms
                 (2, 2) => new[] { melee, ranger, ranger, melee, melee },
                 (3, 1) => new[] { elite, ranger, melee },
                 (3, 2) => new[] { elite, melee, melee, ranger },
-                _ => new[] { boss }
+                (BossRoom, _) => new[] { boss },
+                _ => ForestRoute.Lineup(CurrentRoute, Wave, Pack, melee, ranger, elite)
             };
             Vector3[] candidates = { new(0,0,3.7f), new(-5,0,1), new(5,0,1), new(-6,0,-5),
                 new(6,0,-5), new(0,0,-8), new(-8,0,4), new(8,0,4), new(0,0,9) };
@@ -113,11 +124,11 @@ namespace FateRogue.Rooms
                 var point = candidates[(i + (Pack == 2 ? 3 : 0)) % candidates.Length];
                 if ((point - player.transform.position).sqrMagnitude >= 16) points[n++] = point;
             }
-            var group = new GameObject(titles[Wave - 1]);
+            var group = new GameObject(RoomTitle);
             group.SetActive(false);
             group.transform.SetParent(transform, false);
             room = group.AddComponent<SingleCombatRoom>();
-            room.ConfigureWave(player, cards, types, points, Wave < 4 && Pack == 1);
+            room.ConfigureWave(player, cards, types, points, Wave < BossRoom && Pack == 1);
             State = Phase.Fight;
             group.SetActive(true);
         }
@@ -129,7 +140,7 @@ namespace FateRogue.Rooms
                 if (room.State == SingleCombatRoom.Outcome.Defeat) State = Phase.Defeat;
                 else if (room.State == SingleCombatRoom.Outcome.Victory && Time.timeScale > 0)
                 {
-                    if (Wave < 4 && Pack == 1)
+                    if (Wave < BossRoom && Pack == 1)
                     {
                         if (nextPackAt == 0) nextPackAt = Time.time + .75f;
                         if (Time.time >= nextPackAt) SpawnPack();
@@ -139,7 +150,19 @@ namespace FateRogue.Rooms
                         supplied = cards.GetComponent<CardSlots>().TryEquip(reward);
                         State = Phase.Supply;
                     }
-                    else if (Wave == 4) State = Phase.Victory;
+                    else if (Wave == BossRoom) State = Phase.Victory;
+                    else if (Wave > 3)
+                    {
+                        var hp = player.Health;
+                        float before = hp.CurrentHealth;
+                        if (CurrentRoute != ForestRoute.Kind.Ridge)
+                            hp.TryRestore(CurrentRoute == ForestRoute.Kind.Grove ? 8 : 12);
+                        rewardMessage = CurrentRoute == ForestRoute.Kind.Ridge ? "" :
+                            before < hp.CurrentHealth ? $"生命 +{hp.CurrentHealth-before:0}   " : "生命已满   ";
+                        if (CurrentRoute != ForestRoute.Kind.Grove)
+                            rewardMessage += slots.TryEquip(reward) ? "获得伤害卡" : "卡槽已满";
+                        OpenRoute();
+                    }
                     else
                     {
                         build.Roll();
@@ -150,13 +173,24 @@ namespace FateRogue.Rooms
             }
             var keys = Keyboard.current;
             if (keys == null) return;
-            if (State is Phase.Upgrade or Phase.Rest)
+            if (State is Phase.Upgrade or Phase.Rest or Phase.Route)
             {
                 if (keys.digit1Key.wasPressedThisFrame) Choose(0);
                 else if (keys.digit2Key.wasPressedThisFrame) Choose(1);
                 else if (keys.digit3Key.wasPressedThisFrame) Choose(2);
             }
             else if (keys.enterKey.wasPressedThisFrame || keys.rKey.wasPressedThisFrame) Choose(0);
+        }
+
+        private void OpenRoute()
+        {
+            if (Wave == BossRoom - 1)
+            {
+                State = Phase.Rest;
+                return;
+            }
+            route.Roll(Wave);
+            State = Phase.Route;
         }
 
         private void Choose(int option)
@@ -170,9 +204,14 @@ namespace FateRogue.Rooms
                     if (cardPath && !slots.GetCard(0) && !slots.GetCard(1)) slots.TryEquip(reward);
                     if (Wave == 3)
                     {
-                        State = Phase.Rest;
+                        rewardMessage = build.Summary;
+                        OpenRoute();
                         return;
                     }
+                    break;
+                case Phase.Route:
+                    if (option is < 0 or > 1) return;
+                    CurrentRoute = option == 0 ? route.Left : route.Right;
                     break;
                 case Phase.Rest:
                     bool taken = option switch
@@ -220,6 +259,13 @@ namespace FateRogue.Rooms
             if (GUI.Button(r, GUIContent.none, GUIStyle.none)) Choose(option);
         }
 
+        private int CardCount()
+        {
+            int count=0;
+            for (int i=0; i<slots.Capacity; i++) if (slots.GetCard(i)) count++;
+            return count;
+        }
+
         private void RestOption(float center, float top, int index, string title, string detail, bool available)
         {
             var r = new Rect(center-423+index*285,top,276,112);
@@ -244,16 +290,18 @@ namespace FateRogue.Rooms
             if (State == Phase.Fight)
             {
                 var hp = player.Health;
+                float wait = combat.DashWait;
+                Label(new Rect(286,24,132,42),wait>0 ? $"冲刺 {wait:0.00} 秒" : "冲刺就绪",16,wait>0 ? gold : mint);
                 Label(new Rect(20,74,450,32),build.Summary,16,gold);
                 if (combat.ChargedDamage > 0)
                     Label(new Rect(24,106,260,32),$"下一击 +{combat.ChargedDamage}",18,mint);
                 Block(new Rect(24,24,260,48),dark);
                 Block(new Rect(24,67,260*hp.CurrentHealth/hp.MaxHealth,5),mint);
                 Label(new Rect(24,24,260,42),$"生命   {hp.CurrentHealth:0} / {hp.MaxHealth:0}",20,mint);
-                if (Wave < 4)
+                if (Wave < BossRoom)
                     Label(new Rect(x-150,54,300,30),nextPackAt > 0 ? "援军正在接近" : $"第 {Pack} / 2 波",17,mint);
-                Label(new Rect(x-205,16,410,42),$"0{Wave} / 04     {titles[Wave-1]}     剩余 {room.AliveEnemyCount}",21,gold);
-                if (Wave == 4)
+                Label(new Rect(x-205,16,410,42),$"{Wave:00} / {BossRoom}     {RoomTitle}     剩余 {room.AliveEnemyCount}",21,gold);
+                if (Wave == BossRoom)
                 {
                     var target = room.Enemies[0].GetComponent<Health>();
                     Block(new Rect(x-185,62,370,7), dark);
@@ -266,6 +314,7 @@ namespace FateRogue.Rooms
                 Block(new Rect(x-440,y-163,880,326),dark);
                 Label(new Rect(x-400,y-139,800,32),"F A T E R O G U E     /     暗 林 遗 迹",16,mint);
                 string title = State switch {
+                    Phase.Route => $"第 {Wave+1} 战 · 选择路线",
                     Phase.Rest => "决战前休整 · 三选一",
                     Phase.Title => "穿越暗林", Phase.Upgrade => "选择一项本局强化",
                     Phase.Supply => supplied ? "获得一张伤害卡" : "卡槽已满，保留原卡",
@@ -273,13 +322,29 @@ namespace FateRogue.Rooms
                 Label(new Rect(x-400,y-94,800,62),title,38,gold);
                 Label(new Rect(x-420,y-25,840,50),State == Phase.Title
                     ? "WASD 移动   ·   左键连击   ·   空格冲刺   ·   F 展开并拖牌   ·   Esc 取消"
+                    : State is Phase.Route or Phase.Rest
+                    ? $"{rewardMessage}     生命 {player.Health.CurrentHealth:0}/{player.Health.MaxHealth:0}   ·   卡牌 {CardCount()}/{slots.Capacity}"
                     : $"第 {Wave} 战    " + (build.Summary.Length == 0 ? "选择你的战斗方向" : build.Summary),19,Color.white);
-                if (State == Phase.Rest)
+                if (State == Phase.Route)
+                {
+                    for (int i=0; i<2; i++)
+                    {
+                        var kind = i==0 ? route.Left : route.Right;
+                        var box = new Rect(x-410+i*420,y+32,400,108);
+                        bool hover = box.Contains(Event.current.mousePosition);
+                        Block(box,hover ? new Color(.12f,.34f,.34f) : new Color(.06f,.17f,.20f));
+                        var tint = kind==ForestRoute.Kind.Ruins ? gold : mint;
+                        Block(new Rect(box.x,box.y,box.width,3),tint);
+                        Label(new Rect(box.x,box.y+12,400,38),$"{i+1}  {ForestRoute.Title(kind)}",22,tint);
+                        Label(new Rect(box.x,box.y+54,400,36),ForestRoute.Preview(kind),18,Color.white);
+                        if (GUI.Button(box,GUIContent.none,GUIStyle.none)) Choose(i);
+                    }
+                }
+                else if (State == Phase.Rest)
                 {
                     var hp = player.Health;
                     float heal = Mathf.Min(hp.MaxHealth * .3f, hp.MaxHealth - hp.CurrentHealth);
-                    int free = 0;
-                    for (int i=0; i<slots.Capacity; i++) if (!slots.GetCard(i)) free++;
+                    int free = slots.Capacity - CardCount();
                     RestOption(x,y+32,0,"疗伤",heal > 0 ? $"生命 {hp.CurrentHealth:0} → {hp.CurrentHealth+heal:0}" : "生命已满",heal > 0);
                     RestOption(x,y+32,1,"补给",free > 0 ? "获得一张伤害卡" : "卡槽已满",free > 0);
                     RestOption(x,y+32,2,"领悟","随机获得一项未拥有的强化",true);
