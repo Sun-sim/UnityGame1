@@ -16,11 +16,13 @@ Shader "FateRogue/DemoForest/Gate"
         #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
         float4 _GateActors[24];
         int _GateCount;
+        float _GateScale;
 
         void CutGate(float3 world, float2 screen)
         {
             // 仅处理合批网格中门体所在区域，按固定正交镜头投影比较距离。
-            if (abs(world.z - 3.05) > 0.9 || abs(world.x) > 2.85) return;
+            float scale = max(_GateScale, 1.0);
+            if (abs(world.z - 3.05 * scale) > 0.9 * scale || abs(world.x) > 2.85 * scale) return;
             for (int i = 0; i < _GateCount; i++)
             {
                 float3 delta = TransformWorldToViewDir(world - _GateActors[i].xyz, false);

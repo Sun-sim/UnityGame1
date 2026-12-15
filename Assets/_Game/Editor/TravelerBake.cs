@@ -176,9 +176,9 @@ public sealed class TravelerBake
         var combat = new SerializedObject(root.GetComponent<FateRogue.Player.PlayerCombat>());
         var combo = combat.FindProperty("combo");
         combo.arraySize = 3;
-        combo.GetArrayElementAtIndex(0).objectReferenceValue = Move("Cut", 16, 1.95f, 108, .065f, .20f, .032f);
-        combo.GetArrayElementAtIndex(1).objectReferenceValue = Move("ReturnCut", 18, 2.05f, 128, .08f, .21f, .045f);
-        combo.GetArrayElementAtIndex(2).objectReferenceValue = Move("Finisher", 32, 2.35f, 155, .16f, .34f, .082f);
+        combo.GetArrayElementAtIndex(0).objectReferenceValue = Move("Cut", 16, 1.95f, 108, .065f, .24f, .032f);
+        combo.GetArrayElementAtIndex(1).objectReferenceValue = Move("ReturnCut", 18, 2.05f, 128, .08f, .26f, .045f);
+        combo.GetArrayElementAtIndex(2).objectReferenceValue = Move("Finisher", 32, 2.35f, 155, .16f, .45f, .082f);
         combat.FindProperty("dashStrike").objectReferenceValue = Move("DashCut", 28, 2.25f, 136, .045f, .25f, .055f);
         combat.ApplyModifiedPropertiesWithoutUndo();
         AssetDatabase.SaveAssets();

@@ -2,6 +2,8 @@ using FateRogue.Cards;
 using FateRogue.Combat;
 using FateRogue.Data;
 using FateRogue.Enemy;
+using FateRogue.GameplayCamera;
+using FateRogue.DemoForest;
 using FateRogue.Player;
 using FateRogue.Progression;
 using FateRogue.UI;
@@ -22,6 +24,9 @@ namespace FateRogue.Rooms
         [SerializeField] private CardDefinition reward;
         [SerializeField] private EnemyController melee, ranger, elite, boss;
 
+        public int Pack { get; private set; }
+        private float nextPackAt;
+        private GameplayCameraFollow follow;
         private SingleCombatRoom room;
         private PlayerCombat combat;
         private readonly RunBuild build = new RunBuild(System.Guid.NewGuid().GetHashCode());
@@ -35,6 +40,8 @@ namespace FateRogue.Rooms
 
         private void Start()
         {
+            follow = Camera.main.GetComponent<GameplayCameraFollow>();
+            FindFirstObjectByType<GateVisibility>().Expand(follow.transform, 1.8f);
             combat = player.GetComponent<PlayerCombat>();
             slots = cards.GetComponent<CardSlots>();
             slots.CardSpent += combat.OnCardSpent;
@@ -66,32 +73,51 @@ namespace FateRogue.Rooms
 
         private void BeginWave()
         {
-            if (room)
-            {
-                room.gameObject.SetActive(false);
-                Destroy(room.gameObject);
-            }
             var body = player.GetComponent<CharacterController>();
             body.enabled = false;
             player.transform.SetPositionAndRotation(Vector3.back * 2, Quaternion.identity);
             body.enabled = true;
             combat.ApplyBuild(build);
             EnableCombat(true);
+            follow.FollowArena(player.transform, 8f);
             Wave++;
-            var types = Wave switch
+            Pack = 0;
+            SpawnPack();
+        }
+
+        private void SpawnPack()
+        {
+            if (room)
             {
-                1 => new[] { melee, melee, melee },
-                2 => new[] { ranger, melee, melee, ranger },
-                3 => new[] { elite, ranger, melee },
+                room.gameObject.SetActive(false);
+                Destroy(room.gameObject);
+            }
+            Pack++;
+            nextPackAt = 0;
+            var types = (Wave, Pack) switch
+            {
+                (1, 1) => new[] { melee, melee, melee, melee },
+                (1, 2) => new[] { ranger, melee, melee, melee },
+                (2, 1) => new[] { ranger, melee, melee, ranger, melee },
+                (2, 2) => new[] { melee, ranger, ranger, melee, melee },
+                (3, 1) => new[] { elite, ranger, melee },
+                (3, 2) => new[] { elite, melee, melee, ranger },
                 _ => new[] { boss }
             };
-            Vector3[] points = { new(0,0,3.7f), new(-4,0,1), new(4,0,1), new(-3.6f,0,3.7f) };
-            System.Array.Resize(ref points, types.Length);
+            Vector3[] candidates = { new(0,0,3.7f), new(-5,0,1), new(5,0,1), new(-6,0,-5),
+                new(6,0,-5), new(0,0,-8), new(-8,0,4), new(8,0,4), new(0,0,9) };
+            var points = new Vector3[types.Length];
+            int n = 0;
+            for (int i = 0; i < candidates.Length && n < types.Length; i++)
+            {
+                var point = candidates[(i + (Pack == 2 ? 3 : 0)) % candidates.Length];
+                if ((point - player.transform.position).sqrMagnitude >= 16) points[n++] = point;
+            }
             var group = new GameObject(titles[Wave - 1]);
             group.SetActive(false);
             group.transform.SetParent(transform, false);
             room = group.AddComponent<SingleCombatRoom>();
-            room.ConfigureWave(player, cards, types, points);
+            room.ConfigureWave(player, cards, types, points, Wave < 4 && Pack == 1);
             State = Phase.Fight;
             group.SetActive(true);
         }
@@ -103,7 +129,12 @@ namespace FateRogue.Rooms
                 if (room.State == SingleCombatRoom.Outcome.Defeat) State = Phase.Defeat;
                 else if (room.State == SingleCombatRoom.Outcome.Victory && Time.timeScale > 0)
                 {
-                    if (Wave == 2)
+                    if (Wave < 4 && Pack == 1)
+                    {
+                        if (nextPackAt == 0) nextPackAt = Time.time + .75f;
+                        if (Time.time >= nextPackAt) SpawnPack();
+                    }
+                    else if (Wave == 2)
                     {
                         supplied = cards.GetComponent<CardSlots>().TryEquip(reward);
                         State = Phase.Supply;
@@ -192,6 +223,8 @@ namespace FateRogue.Rooms
                 Block(new Rect(24,24,260,48),dark);
                 Block(new Rect(24,67,260*hp.CurrentHealth/hp.MaxHealth,5),mint);
                 Label(new Rect(24,24,260,42),$"生命   {hp.CurrentHealth:0} / {hp.MaxHealth:0}",20,mint);
+                if (Wave < 4)
+                    Label(new Rect(x-150,54,300,30),nextPackAt > 0 ? "援军正在接近" : $"第 {Pack} / 2 波",17,mint);
                 Label(new Rect(x-205,16,410,42),$"0{Wave} / 04     {titles[Wave-1]}     剩余 {room.AliveEnemyCount}",21,gold);
                 if (Wave == 4)
                 {

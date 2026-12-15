@@ -247,7 +247,7 @@ namespace FateRogue.Tests
             }
         }
 
-        private static void Capture(string name)
+        internal static void Capture(string name)
         {
             var camera = Camera.main;
             var old = camera.targetTexture;

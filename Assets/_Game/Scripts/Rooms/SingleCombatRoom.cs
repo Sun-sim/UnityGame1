@@ -36,12 +36,14 @@ namespace FateRogue.Rooms
         private GUIStyle label;
 
         private EnemyController[] lineup;
+        private bool hasReinforcements;
 
-        internal void ConfigureWave(PlayerDamageReceiver hero, CardPlayController cards, EnemyController[] types, Vector3[] positions)
+        internal void ConfigureWave(PlayerDamageReceiver hero, CardPlayController cards, EnemyController[] types, Vector3[] positions, bool reinforcements)
         {
             player = hero;
             cardPlay = cards;
             lineup = types;
+            hasReinforcements = reinforcements;
             enemyPrefab = types[0];
             spawnOffsets = positions;
         }
@@ -65,6 +67,11 @@ namespace FateRogue.Rooms
                 enemy.name = $"Enemy {i + 1}";
                 enemies[i] = enemy;
                 enemyHealth[i] = enemy.GetComponent<Health>();
+                if (lineup != null)
+                {
+                    enemyHealth[i].ScaleAtSpawn(1.15f);
+                    if (enemy.TryGetComponent<DemoEnemyAttack>(out var attack)) attack.ExpandVolley();
+                }
             }
         }
 
@@ -123,6 +130,7 @@ namespace FateRogue.Rooms
 
             State = outcome;
             ClearTargets();
+            if (hasReinforcements && outcome == Outcome.Victory) return;
             player.GetComponent<PlayerCombat>().enabled = false;
             player.GetComponent<PlayerController>().enabled = false;
             if (cardPlay)

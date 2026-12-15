@@ -16,6 +16,6 @@ MonoBehaviour:
   <Range>k__BackingField: 1.95
   <Arc>k__BackingField: 108
   <Windup>k__BackingField: 0.065
-  <Recovery>k__BackingField: 0.2
+  <Recovery>k__BackingField: 0.24
   <BufferWindow>k__BackingField: 0.15
   <HitStopSeconds>k__BackingField: 0.032

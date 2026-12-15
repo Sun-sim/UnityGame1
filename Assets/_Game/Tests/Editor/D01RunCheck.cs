@@ -110,10 +110,23 @@ namespace FateRogue.Tests
                 for(int i=1;i<=4;i++)
                 {
                     var room=Object.FindFirstObjectByType<SingleCombatRoom>();
-                    Check(run.State==DemoRun.Phase.Fight && run.Wave==i && room.AliveEnemyCount==new[]{3,4,3,1}[i-1],"第"+i+"战");
+                    Check(run.State==DemoRun.Phase.Fight && run.Wave==i && room.AliveEnemyCount==new[]{4,5,3,1}[i-1] && run.Pack==1,"第"+i+"战");
                     if(i==1)
                     {
+                        Check(room.Enemies[0].GetComponent<Health>().MaxHealth==69,"近战生命");
+                        Check(Physics.RaycastAll(Vector3.up,Vector3.right,13).Any(h=>h.collider.name.StartsWith("Boundary ") && h.distance>11.5f),"扩大边界");
+                        Check(Camera.main.transform.Find("Ravine") && Camera.main.transform.Find("Light Shafts"),"镜头背景");
+                        var start=Camera.main.transform.position;
+                        InputSystem.QueueStateEvent(kb,new KeyboardState(Key.D));
+                        float until=Time.time+.35f;
+                        while(Time.time<until) await Frames(1);
+                        InputSystem.QueueStateEvent(kb,new KeyboardState());
+                        await Frames(2);
+                        Check(Camera.main.transform.position.x>start.x+.4f,"移动镜头");
                         await Press(Key.F);
+                        var frozen=Camera.main.transform.position;
+                        await Frames(3);
+                        Check(Camera.main.transform.position==frozen,"选牌冻结镜头");
                         Check(Time.timeScale==0 && slots.GetComponent<CardPlayController>().IsPlaying,"F 时停");
                         await Press(Key.Escape);
                         Check(Time.timeScale==1 && slots.GetCard(0),"取消保牌");
@@ -141,6 +154,35 @@ namespace FateRogue.Tests
                         while(Time.timeScale==0 && Time.realtimeSinceStartupAsDouble<end) await Frames(1);
                         Check(Time.timeScale==1 && health.CurrentHealth==before-25 && slots.GetCard(0) && !slots.GetCard(1),"补充卡消耗一次并扣血");
                     }
+                    if (i==2 || i==4)
+                    {
+                        var shooter=room.Enemies[0];
+                        int expected=i==4 ? 5 : 3;
+                        var orbs=shooter.GetComponentsInChildren<Transform>(true).Where(t=>t.name.Contains("Orb(Clone)")).ToArray();
+                        double deadline=Time.realtimeSinceStartupAsDouble+4;
+                        while(!orbs.Any(t=>t.gameObject.activeInHierarchy) && Time.realtimeSinceStartupAsDouble<deadline) await Frames(1);
+                        Check(orbs.Count(t=>t.gameObject.activeInHierarchy)==expected,"实际发射 "+expected+" 枚");
+                        if(i==4)
+                        {
+                            await Press(Key.F);
+                            var position=orbs[0].position;
+                            await Frames();
+                            Check(Time.timeScale==0 && orbs[0].position==position,"时停冻结首领弹道");
+                            await Press(Key.Escape);
+                        }
+                    }
+                    if (i<4)
+                    {
+                        foreach(var member in room.Enemies) member.GetComponent<Health>().TryApplyDamage(99999);
+                        double timeout=Time.realtimeSinceStartupAsDouble+4;
+                        while(run.Pack==1 && Time.realtimeSinceStartupAsDouble<timeout) await Frames(1);
+                        room=Object.FindFirstObjectByType<SingleCombatRoom>();
+                        Check(run.Pack==2 && run.State==DemoRun.Phase.Fight && room.AliveEnemyCount==new[]{4,5,4}[i-1],"增援");
+                        foreach(var member in room.Enemies)
+                            Check(Vector3.Distance(member.transform.position,Object.FindFirstObjectByType<PlayerCombat>().transform.position)>3.5f,"增援距离");
+                    }
+                    int shots = i==4 ? 5 : 3;
+                    Check(room.Enemies.Any(e=>e.GetComponentsInChildren<Transform>(true).Count(t=>t.name.Contains("Orb(Clone)"))==shots),"扇射数量");
                     // 只预置残血，最后一击必须经过玩家输入、连招判伤和同步清场回调。
                     for(int j=1;j<room.Enemies.Count;j++)
                         room.Enemies[j].GetComponent<Health>().TryApplyDamage(99999);
@@ -188,6 +230,15 @@ namespace FateRogue.Tests
                 run=Object.FindFirstObjectByType<DemoRun>();
                 Check(run.State==DemoRun.Phase.Title && !Object.FindFirstObjectByType<CardSlots>().GetCard(1),"胜利重开清空奖励");
                 await Press(Key.Enter);
+                var body=Object.FindFirstObjectByType<PlayerDamageReceiver>().GetComponent<CharacterController>();
+                body.enabled=false;
+                body.transform.position=Vector3.forward*10.8f;
+                body.enabled=true;
+                float settle=Time.time+.6f;
+                while(Time.time<settle) await Frames(1);
+                var cam=Camera.main;
+                Check(Mathf.Abs(cam.transform.position.z-1)<.1f && cam.WorldToViewportPoint(body.transform.position).y<.85f,"北缘镜头限位");
+                D03EnemyCheck.Capture("arena-north");
                 Object.FindFirstObjectByType<PlayerDamageReceiver>().TryApplyDamage(99999);
                 await Frames();
                 Check(run.State==DemoRun.Phase.Defeat,"战败");

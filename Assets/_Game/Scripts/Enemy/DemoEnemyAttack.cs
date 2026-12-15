@@ -40,9 +40,9 @@ namespace FateRogue.Enemy
         private bool preferSlam;
         private LineRenderer outline;
         private LineRenderer fill;
-        private readonly Transform[] bolts = new Transform[3];
-        private readonly Vector3[] directions = new Vector3[3];
-        private readonly Vector3[] positions = new Vector3[3];
+        private readonly Transform[] bolts = new Transform[5];
+        private readonly Vector3[] directions = new Vector3[5];
+        private readonly Vector3[] positions = new Vector3[5];
         private float flight;
 
         private float Windup => move switch
@@ -71,10 +71,25 @@ namespace FateRogue.Enemy
             if (role == Role.Elite)
                 return;
 
-            for (int i = 0; i < (role == Role.Boss ? 3 : 1); i++)
+            PrepareShots(role == Role.Boss ? 3 : 1);
+        }
+
+        private int shotCount;
+        private Camera arenaCamera;
+
+        internal void ExpandVolley()
+        {
+            arenaCamera = Camera.main;
+            if (role == Role.Elite) return;
+            PrepareShots(role == Role.Boss ? 5 : 3);
+        }
+
+        private void PrepareShots(int count)
+        {
+            for (; shotCount < count; shotCount++)
             {
-                bolts[i] = Instantiate(orbPrefab, transform).transform;
-                bolts[i].gameObject.SetActive(false);
+                bolts[shotCount] = Instantiate(orbPrefab, transform).transform;
+                bolts[shotCount].gameObject.SetActive(false);
             }
         }
 
@@ -163,7 +178,10 @@ namespace FateRogue.Enemy
 
             // 射手在冷却间隙退开，退到墙边时仍能按时出手。
             bool retreat = role == Role.Ranger && distance < 4f && now < readyAt;
-            if (distance > range || retreat)
+            var view = arenaCamera ? arenaCamera.WorldToViewportPoint(transform.position + Vector3.up) : Vector3.one * .5f;
+            bool outside = view.x < .05f || view.x > .95f || view.y < .08f || view.y > .92f;
+            if (outside) retreat = false;
+            if (outside || distance > range || retreat)
             {
                 Vector3 direction = owner.GetChaseDirection(retreat ? -forward : forward);
                 body.SimpleMove(direction * speed);
@@ -202,14 +220,14 @@ namespace FateRogue.Enemy
             }
 
             float length = move == Move.Rush ? RushDistance : BoltReach;
-            if (move == Move.Volley)
+            if (move == Move.Volley || (move == Move.Bolt && shotCount > 1))
             {
-                outline.positionCount = 5;
-                outline.SetPosition(0, center + Rotated(-VolleyAngle) * length);
-                outline.SetPosition(1, center);
-                outline.SetPosition(2, center + heading * length);
-                outline.SetPosition(3, center);
-                outline.SetPosition(4, center + Rotated(VolleyAngle) * length);
+                outline.positionCount = 2 * shotCount - 1;
+                for (int i = 0; i < shotCount; i++)
+                {
+                    if (i > 0) outline.SetPosition(2 * i - 1, center);
+                    outline.SetPosition(2 * i, center + ShotDirection(i) * length);
+                }
             }
             else
             {
@@ -235,6 +253,8 @@ namespace FateRogue.Enemy
                 line.SetPosition(i, center + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius);
             }
         }
+
+        private Vector3 ShotDirection(int index) => Rotated((index - shotCount / 2) * VolleyAngle);
 
         private Vector3 Rotated(float angle) => Quaternion.AngleAxis(angle, Vector3.up) * heading;
 
@@ -265,7 +285,7 @@ namespace FateRogue.Enemy
             flight = BoltReach;
             for (int i = 0; i < bolts.Length && bolts[i]; i++)
             {
-                directions[i] = Rotated(i == 0 ? 0 : i == 1 ? -VolleyAngle : VolleyAngle);
+                directions[i] = ShotDirection(i);
                 positions[i] = transform.position + Vector3.up * ShotHeight;
                 bolts[i].position = positions[i];
                 bolts[i].gameObject.SetActive(true);

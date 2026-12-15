@@ -229,7 +229,7 @@ namespace FateRogue.Player
             dashDirection = moveDirection.sqrMagnitude > 0.001f ? moveDirection.normalized : controller.ReadAimDirection();
             dashMoveTime = now;
             dashEndTime = now + dashDuration;
-            nextDashTime = now + Mathf.Max(dashCooldown * dashCooldownMultiplier, dashDuration);
+            nextDashTime = now + Mathf.Max((build == null ? dashCooldown : .9f) * dashCooldownMultiplier, dashDuration);
             invulnerableUntil = now + Mathf.Min(invulnerabilityDuration + (build != null && build.Has(Perk.Slip) ? .04f : 0), dashDuration);
             return true;
         }

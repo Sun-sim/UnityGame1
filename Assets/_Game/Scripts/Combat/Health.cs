@@ -18,6 +18,12 @@ namespace FateRogue.Combat
 
         public event Action Died;
 
+        internal void ScaleAtSpawn(float factor)
+        {
+            if (!currentHealth.HasValue && factor > 0 && float.IsFinite(factor))
+                maxHealth = Mathf.Round(MaxHealth * factor);
+        }
+
         public bool TryApplyDamage(float amount)
         {
             if (!float.IsFinite(amount) || amount <= 0f || IsDead)
