@@ -78,6 +78,9 @@ namespace FateRogue.Tests
                 if (index >= 0) links++;
                 if (!build.Take(Math.Max(0,index)) || build.Paired(first.Family) != (index >= 0))
                     throw new Exception("联动判定异常");
+                if (!build.TakeRandomBonus() || build.TakeRandomBonus() ||
+                    Enum.GetValues(typeof(RunBuild.Perk)).Cast<RunBuild.Perk>().Count(build.Has)!=3 ||
+                    (index>=0 && !build.Paired(first.Family))) throw new Exception("休整强化重复或丢失联动");
             }
             Check(seen.Count == 9 && links > 2100 && links < 2400, $"抽取 3000 局，联动出现 {links} 局");
         }
@@ -222,6 +225,15 @@ namespace FateRogue.Tests
                     {
                         Check(run.State==DemoRun.Phase.Upgrade,"强化");
                         await Press(i==1?Key.Digit1:Key.Digit2);
+                        if (i==3)
+                        {
+                            Check(run.State==DemoRun.Phase.Rest && run.Wave==3,"第三战强化后休整");
+                            var hp=Object.FindFirstObjectByType<PlayerDamageReceiver>().Health;
+                            hp.TryApplyDamage(35);
+                            float before=hp.CurrentHealth;
+                            await Press(Key.Digit1);
+                            Check(hp.CurrentHealth==before+30 && run.Wave==4,"休整恢复最大生命的三成");
+                        }
                     }
                 }
                 Check(run.State==DemoRun.Phase.Victory,"胜利");
@@ -244,7 +256,43 @@ namespace FateRogue.Tests
                 Check(run.State==DemoRun.Phase.Defeat,"战败");
                 await Press(Key.R);
                 await Frames(10);
-                Check(Object.FindFirstObjectByType<DemoRun>().State==DemoRun.Phase.Title && Time.timeScale==1,"战败重开");
+                run=Object.FindFirstObjectByType<DemoRun>();
+                Check(run.State==DemoRun.Phase.Title && Time.timeScale==1,"战败重开");
+                foreach (var pick in new[]{Key.Digit2,Key.Digit3})
+                {
+                    await Press(Key.Enter);
+                    slots=Object.FindFirstObjectByType<CardSlots>();
+                    for (int wave=1;wave<=3;wave++)
+                    {
+                        for (int pack=1;pack<=2;pack++)
+                        {
+                            var group=Object.FindFirstObjectByType<SingleCombatRoom>();
+                            foreach(var member in group.Enemies) member.GetComponent<Health>().TryApplyDamage(99999);
+                            double deadline=Time.realtimeSinceStartupAsDouble+4;
+                            while(run.State==DemoRun.Phase.Fight && run.Pack==pack && Time.realtimeSinceStartupAsDouble<deadline)
+                                await Frames(1);
+                        }
+                        await Press(wave==2 ? Key.Enter : Key.Digit1);
+                    }
+                    Check(run.State==DemoRun.Phase.Rest && slots.GetCard(1),"满槽进入休整");
+                    await Press(Key.Digit1);
+                    await Press(Key.Digit2);
+                    Check(run.State==DemoRun.Phase.Rest,"满血满槽拒绝无效领取");
+                    if(pick==Key.Digit2)
+                    {
+                        var dummy=new GameObject("测试目标");
+                        var hp=dummy.AddComponent<Health>();
+                        Check(slots.TryBeginPlay(1,null,out var request) && slots.TryConfirmPlay(request,hp),"腾出卡槽");
+                        Object.Destroy(dummy);
+                    }
+                    await Press(pick);
+                    Check(run.Wave==4 && run.State==DemoRun.Phase.Fight && slots.GetCard(1),"休整后进入决战 "+pick);
+                    Object.FindFirstObjectByType<PlayerDamageReceiver>().TryApplyDamage(99999);
+                    await Frames();
+                    await Press(Key.R);
+                    await Frames(10);
+                    run=Object.FindFirstObjectByType<DemoRun>();
+                }
                 result=0;
             }
             catch(Exception ex){Debug.LogException(ex);}

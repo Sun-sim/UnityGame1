@@ -6,7 +6,7 @@ namespace FateRogue.Enemy
     // 由 EnemyController 唯一驱动，所有阶段使用同一份缩放时间。
     [DisallowMultipleComponent]
     [RequireComponent(typeof(EnemyController))]
-    public sealed class DemoEnemyAttack : MonoBehaviour
+    public sealed class DemoEnemyAttack : MonoBehaviour, IEnemyAttackDriver
     {
         private enum Role { Ranger, Elite, Boss }
         private enum Phase { Seek, Windup, Charge, Recover }
@@ -108,7 +108,7 @@ namespace FateRogue.Enemy
 
         private void OnDisable() => Clear();
 
-        internal void Clear()
+        public void Clear()
         {
             phase = Phase.Seek;
             chargeTarget = null;
@@ -121,7 +121,7 @@ namespace FateRogue.Enemy
             if (visual) visual.ResetPose();
         }
 
-        internal void Tick(Transform target, IDamageable receiver, double now, bool beingPushed)
+        public void Tick(Transform target, IDamageable receiver, double now, bool beingPushed)
         {
             if (flight > 0f)
             {

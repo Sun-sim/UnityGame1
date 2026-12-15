@@ -17,7 +17,8 @@ namespace FateRogue.Enemy
         [SerializeField] private EnemyVisual visual;
 
         private CharacterController characterController;
-        private DemoEnemyAttack special;
+        private IEnemyAttackDriver special;
+        private Behaviour driverComponent;
         private SingleCombatRoom room;
         private Health health;
         private Transform target;
@@ -40,7 +41,8 @@ namespace FateRogue.Enemy
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
-            special = GetComponent<DemoEnemyAttack>();
+            special = GetComponent<IEnemyAttackDriver>();
+            driverComponent = special as Behaviour;
             room = GetComponentInParent<SingleCombatRoom>();
             health = GetComponent<Health>();
         }
@@ -56,7 +58,7 @@ namespace FateRogue.Enemy
 
         private void OnDied()
         {
-            if (special)
+            if (driverComponent)
                 special.Clear();
             windupEndsAt = null;
             recoveryStartedAt = null;
@@ -95,12 +97,12 @@ namespace FateRogue.Enemy
                 characterController.Move(push * (dt / .13f));
                 pushLeft -= dt;
                 if (!CanAct() || !HasTarget()) return;
-                if (!special && !windupEndsAt.HasValue && !recoveryStartedAt.HasValue) return;
+                if (!driverComponent && !windupEndsAt.HasValue && !recoveryStartedAt.HasValue) return;
             }
             double now = Time.timeAsDouble;
-            if (special)
+            if (driverComponent)
             {
-                if (special.isActiveAndEnabled)
+                if (driverComponent.isActiveAndEnabled)
                     special.Tick(target, targetDamageable, now, pushLeft > 0f);
                 return;
             }
@@ -210,7 +212,7 @@ namespace FateRogue.Enemy
 
         private void CancelAttack()
         {
-            if (special)
+            if (driverComponent)
                 special.Clear();
             windupEndsAt = null;
             recoveryStartedAt = null;

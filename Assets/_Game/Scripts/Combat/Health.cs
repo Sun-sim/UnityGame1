@@ -24,6 +24,13 @@ namespace FateRogue.Combat
                 maxHealth = Mathf.Round(MaxHealth * factor);
         }
 
+        internal bool TryRestore(float amount)
+        {
+            if (IsDead || CurrentHealth >= MaxHealth || !float.IsFinite(amount) || amount <= 0) return false;
+            currentHealth = Mathf.Min(MaxHealth, CurrentHealth + amount);
+            return true;
+        }
+
         public bool TryApplyDamage(float amount)
         {
             if (!float.IsFinite(amount) || amount <= 0f || IsDead)

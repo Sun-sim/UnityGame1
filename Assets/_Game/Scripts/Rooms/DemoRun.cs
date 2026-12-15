@@ -15,7 +15,7 @@ namespace FateRogue.Rooms
 {
     public sealed class DemoRun : MonoBehaviour
     {
-        public enum Phase { Title, Fight, Upgrade, Supply, Victory, Defeat, Restarting }
+        public enum Phase { Title, Fight, Upgrade, Rest, Supply, Victory, Defeat, Restarting }
         public Phase State { get; private set; }
         public int Wave { get; private set; }
 
@@ -150,7 +150,7 @@ namespace FateRogue.Rooms
             }
             var keys = Keyboard.current;
             if (keys == null) return;
-            if (State == Phase.Upgrade)
+            if (State is Phase.Upgrade or Phase.Rest)
             {
                 if (keys.digit1Key.wasPressedThisFrame) Choose(0);
                 else if (keys.digit2Key.wasPressedThisFrame) Choose(1);
@@ -168,6 +168,21 @@ namespace FateRogue.Rooms
                     bool cardPath = build.Offers[option].Family == RunBuild.Path.Card;
                     if (!build.Take(option)) return;
                     if (cardPath && !slots.GetCard(0) && !slots.GetCard(1)) slots.TryEquip(reward);
+                    if (Wave == 3)
+                    {
+                        State = Phase.Rest;
+                        return;
+                    }
+                    break;
+                case Phase.Rest:
+                    bool taken = option switch
+                    {
+                        0 => player.Health.TryRestore(player.Health.MaxHealth * .3f),
+                        1 => slots.TryEquip(reward),
+                        2 => build.TakeRandomBonus(),
+                        _ => false
+                    };
+                    if (!taken) return;
                     break;
                 case Phase.Title:
                 case Phase.Supply:
@@ -205,6 +220,18 @@ namespace FateRogue.Rooms
             if (GUI.Button(r, GUIContent.none, GUIStyle.none)) Choose(option);
         }
 
+        private void RestOption(float center, float top, int index, string title, string detail, bool available)
+        {
+            var r = new Rect(center-423+index*285,top,276,112);
+            bool hover = available && r.Contains(Event.current.mousePosition);
+            Block(r, hover ? new Color(.12f,.34f,.34f) : new Color(.06f,.17f,.20f));
+            var tint = available ? gold : Color.gray;
+            Block(new Rect(r.x,r.y,r.width,3),tint);
+            Label(new Rect(r.x,r.y+15,r.width,38),$"{index+1}  {title}",21,tint);
+            Label(new Rect(r.x,r.y+58,r.width,34),detail,17,available ? Color.white : Color.gray);
+            if (available && GUI.Button(r,GUIContent.none,GUIStyle.none)) Choose(index);
+        }
+
         private void OnGUI()
         {
             text ??= new GUIStyle(GUI.skin.label) { font = ChineseUiFont.Get(), alignment = TextAnchor.MiddleCenter };
@@ -239,6 +266,7 @@ namespace FateRogue.Rooms
                 Block(new Rect(x-440,y-163,880,326),dark);
                 Label(new Rect(x-400,y-139,800,32),"F A T E R O G U E     /     暗 林 遗 迹",16,mint);
                 string title = State switch {
+                    Phase.Rest => "决战前休整 · 三选一",
                     Phase.Title => "穿越暗林", Phase.Upgrade => "选择一项本局强化",
                     Phase.Supply => supplied ? "获得一张伤害卡" : "卡槽已满，保留原卡",
                     Phase.Victory => "遗迹已肃清", _ => "旅者陨落" };
@@ -246,7 +274,17 @@ namespace FateRogue.Rooms
                 Label(new Rect(x-420,y-25,840,50),State == Phase.Title
                     ? "WASD 移动   ·   左键连击   ·   空格冲刺   ·   F 展开并拖牌   ·   Esc 取消"
                     : $"第 {Wave} 战    " + (build.Summary.Length == 0 ? "选择你的战斗方向" : build.Summary),19,Color.white);
-                if (State == Phase.Upgrade)
+                if (State == Phase.Rest)
+                {
+                    var hp = player.Health;
+                    float heal = Mathf.Min(hp.MaxHealth * .3f, hp.MaxHealth - hp.CurrentHealth);
+                    int free = 0;
+                    for (int i=0; i<slots.Capacity; i++) if (!slots.GetCard(i)) free++;
+                    RestOption(x,y+32,0,"疗伤",heal > 0 ? $"生命 {hp.CurrentHealth:0} → {hp.CurrentHealth+heal:0}" : "生命已满",heal > 0);
+                    RestOption(x,y+32,1,"补给",free > 0 ? "获得一张伤害卡" : "卡槽已满",free > 0);
+                    RestOption(x,y+32,2,"领悟","随机获得一项未拥有的强化",true);
+                }
+                else if (State == Phase.Upgrade)
                 {
                     for (int i = 0; i < build.Offers.Count; i++)
                     {

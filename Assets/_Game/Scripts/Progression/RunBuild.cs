@@ -37,7 +37,13 @@ namespace FateRogue.Progression
         public IReadOnlyList<Choice> Offers => offers;
         public string Summary { get; private set; } = "";
         public bool Has(Perk id) => owned.Exists(p => p.Id == id);
-        public bool Paired(Path path) => owned.Count == 2 && owned[0].Family == path && owned[1].Family == path;
+        public bool Paired(Path path)
+        {
+            int count = 0;
+            foreach (var item in owned)
+                if (item.Family == path && ++count == 2) return true;
+            return false;
+        }
         public bool Links(Choice item) => owned.Count == 1 && owned[0].Family == item.Family;
 
         public static string FamilyName(Path path) => path switch
@@ -83,11 +89,25 @@ namespace FateRogue.Progression
         {
             if (index < 0 || index >= offers.Count) return false;
             var choice = offers[index];
-            owned.Add(choice);
             offers.Clear();
-            Summary = string.Join("  +  ", owned.Select(p => p.Name));
-            if (Paired(choice.Family)) Summary += "  ·  " + Bonus(choice.Family);
+            Add(choice);
             return true;
+        }
+
+        public bool TakeRandomBonus()
+        {
+            if (owned.Count != 2 || offers.Count != 0) return false;
+            var remaining = Pool.Where(p => !Has(p.Id)).ToArray();
+            Add(remaining[random.Next(remaining.Length)]);
+            return true;
+        }
+
+        private void Add(Choice choice)
+        {
+            owned.Add(choice);
+            Summary = string.Join("  +  ", owned.Select(p => p.Name));
+            foreach (Path family in Enum.GetValues(typeof(Path)))
+                if (Paired(family)) Summary += "  ·  " + Bonus(family);
         }
     }
 }

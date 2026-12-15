@@ -102,3 +102,10 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 - Demo 冲刺基础冷却 0.9 秒，旅者三段普攻后摇为 0.24、0.26、0.45 秒。保留原前摇、伤害和冲刺取消。
 - DX11 Play Mode 通过 D01RunCheck、D03EnemyCheck、TravelerComboCheck、D04CardCheck。D01 覆盖移动与时停镜头、北缘限位、增援、实际三发与五发、弹道冻结、拖牌、清场和重开。流程测试用直接扣血加速，末波末击走真实输入。日志在 Logs/arena*-*.log，北缘截图在 Logs/D03/arena-north.png。
 - 待试玩确认四战耗时、冲刺与后摇手感、门柱绕行和多射手压力。仍使用同一座暗林场地，未更换模型，未验证独立构建。
+
+## 2026-12-15 · Demo 0.3 决战前休整与 Boss 接口
+
+- 保留第三战的强化，随后按 1 疗伤（最大生命的 30%，不超过上限）、2 补一张伤害卡或 3 随机获得一项未拥有的强化。也可点击选择。满血、满槽对应选项不可领取。第三项强化可保留或形成两项同系联动。
+- Boss 根节点仅挂一个实现 FateRogue.Enemy.IEnemyAttackDriver 的 MonoBehaviour。EnemyController 负责调用 Tick 和 Clear，驱动自身禁用也要清理。现有 DemoEnemyAttack 已接入。新 Boss 自行配置弹幕，房间仍按 1.15 倍设置生命。
+- DX11 Play Mode 的 D01RunCheck、D03EnemyCheck、D04CardCheck 通过。D01 首轮测试在战败重开后沿用旧场景对象，改为重新获取后通过三种休整选项和无效选择检查。日志见 Logs/rest2-D01RunCheck.log 和 Logs/rest-D0*.log。
+- 仍为旧 Boss。新招式、血条阶段刻度、镜头及新 Boss 回归待集成。休整页鼠标交互及平衡待试玩。
