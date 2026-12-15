@@ -696,7 +696,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1003, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
       propertyPath: maxHealth
-      value: 420
+      value: 1200
       objectReference: {fileID: 0}
     - target: {fileID: 1594142138767786893, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -781,7 +781,7 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 1000, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1166055658729030917}
+      addedObject: {fileID: 188607480768922104}
   m_SourcePrefab: {fileID: 100100000, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
 --- !u!4 &1868365436688145376 stripped
 Transform:
@@ -793,7 +793,7 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 1000, guid: 2ca8f025de4540a1879337207f57857d, type: 3}
   m_PrefabInstance: {fileID: 5736479386716413912}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &1166055658729030917
+--- !u!114 &188607480768922104
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -802,10 +802,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 5736479386716412976}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 89f555f9bf2c1304bb3c7a6db920d84d, type: 3}
+  m_Script: {fileID: 11500000, guid: 00448a0d72ae6b54383a75f5f628c327, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Enemy.DemoEnemyAttack
-  role: 2
-  signal: {fileID: 2100000, guid: 1b232d0ff5cf33145bb7dbe64af347bb, type: 2}
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Enemy.BossAttackDriver
+  config: {fileID: 11400000, guid: 91bda1668e2a10b468d1dd1bf2c99cc5, type: 2}
+  warmSignal: {fileID: 2100000, guid: 81e43e06802086b499276466dfd98714, type: 2}
+  sporeSignal: {fileID: 2100000, guid: 7ef4161ca30683847aad92fe681d29ce, type: 2}
+  tealSignal: {fileID: 2100000, guid: 170fa1389984f7b4a9c16642c0fed87a, type: 2}
+  goldSignal: {fileID: 2100000, guid: 2b193c90eaea6d64e8369ba311d85b53, type: 2}
   orbPrefab: {fileID: 7287141183910055783, guid: 65610453b0e15b549aee92a01d9afb4c, type: 3}
-  speed: 2.65

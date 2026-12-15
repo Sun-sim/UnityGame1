@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51a546cffbcfdfa46bd924e064e02587, type: 3}
+  m_Name: BossConfig
+  m_EditorClassIdentifier: Assembly-CSharp::FateRogue.Enemy.BossConfig
+  phaseTwoThreshold: 0.7
+  phaseThreeThreshold: 0.35
+  phaseShiftDuration: 0.8
+  phases:
+  - moveSpeed: 2.2
+    restMin: 0.9
+    restMax: 1.2
+  - moveSpeed: 2.5
+    restMin: 0.8
+    restMax: 1.1
+  - moveSpeed: 2.9
+    restMin: 0.55
+    restMax: 0.8
+  baseSpacing: 4.2
+  closeRange: 3
+  midRange: 5
+  meleeLookahead: 6.5
+  meleeApproachTimeout: 2.2
+  meleeApproachBlock: 0.75
+  sweepStartRange: 2.75
+  comboStartRange: 2.65
+  chargeMinRange: 2.2
+  chargeMaxRange: 6.8
+  ringMaxRange: 7
+  comboGapMin: 0.35
+  comboGapMax: 0.45
+  weaknessMinRecovery: 0.85
+  weaknessRadius: 1.45
+  cameraMargin: 0.06
+  sweep:
+    damage: 18
+    windup: 0.6
+    lockTime: 0.2
+    recovery: 0.7
+    cooldown: 2.6
+    range: 3
+    angle: 160
+  slam:
+    damage: 28
+    windup: 1.1
+    lockTime: 0.3
+    recovery: 1.2
+    cooldown: 4.2
+    radius: 2.4
+  fan:
+    damage: 12
+    windup: 0.8
+    lockTime: 0.35
+    recovery: 0.65
+    cooldown: 3.6
+    count: 5
+    spreadDegrees: 88
+    speed: 8
+    range: 9.5
+    orbRadius: 0.22
+    height: 0.86
+  charge:
+    damage: 24
+    windup: 0.85
+    lockTime: 0.45
+    recovery: 1.15
+    wallRecovery: 1.45
+    cooldown: 5
+    halfWidth: 0.7
+    distance: 7
+    speed: 12
+  ring:
+    damage: 14
+    windup: 0.95
+    lockTime: 0.3
+    recovery: 0.9
+    cooldown: 6.5
+    groupCount: 3
+    orbsPerGroup: 3
+    orbSpacingDegrees: 30
+    groupSpacingDegrees: 120
+    startRadius: 1.2
+    maxRadius: 7.5
+    speed: 5
+    orbRadius: 0.22
+    height: 0.86
+  triple:
+    damage:
+    - 14
+    - 14
+    - 26
+    windup:
+    - 0.45
+    - 0.4
+    - 0.65
+    lockTime:
+    - 0.15
+    - 0.12
+    - 0.2
+    recovery:
+    - 0.25
+    - 0.3
+    - 1.25
+    range:
+    - 2.9
+    - 2.9
+    - 3.1
+    angle:
+    - 150
+    - 150
+    - 90
+    cooldown: 5.5
