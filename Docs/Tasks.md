@@ -6,9 +6,9 @@ Scene 和 Prefab 由对应任务独占，入口和公共接口由主程协调。
 
 ## 第二阶段 · 群战与卡牌策略
 
-P2-01 实现版本 `39d582a`。主程在 `Scripts/Rooms/SingleCombatRoom.cs`、`Scripts/Enemy/EnemyController.cs`、`Scenes/MvpCombat.unity` 和对应的 `Tests/Editor/` 装配及验收脚本完成三敌开场、死亡让路、存活数量和胜负管理。DX11 已验证首次击杀后继续战斗、末次击杀胜利、玩家阵亡失败、三敌时停和重新启用不重复生成。待制作人试玩。
+P2-01 实现版本 `6e906bb`。主程在 `Scripts/Rooms/SingleCombatRoom.cs`、`Scripts/Enemy/EnemyController.cs`、`Scenes/MvpCombat.unity` 和对应的 `Tests/Editor/` 装配及验收脚本完成三敌开场、死亡让路、存活数量和胜负管理。DX11 已验证首次击杀后继续战斗、末次击杀胜利、玩家阵亡失败、三敌时停和重新启用不重复生成。待制作人试玩。
 
-下列三项已在 `668fa92` 完成集成，DX11 专项测试通过，待制作人试玩。P2-03 复用了已有普攻逻辑，仅新增测试。任务原文见 [第二阶段任务提示词](P2AgentTasks.md)。
+下列三项已在 `08a182f` 完成集成，DX11 专项测试通过，待制作人试玩。P2-03 复用了已有普攻逻辑，仅新增测试。任务原文见 [第二阶段任务提示词](P2AgentTasks.md)。
 
 | 编号和负责人 | 依赖 | 修改范围 | 验收标准 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ P2-01 实现版本 `39d582a`。主程在 `Scripts/Rooms/SingleCombatRoom.cs`、`
 
 ## KayKit 首轮美术集成
 
-依赖 MVP-08 和共享素材 `80d6f79`。制作人试玩反馈已收到，除攻击时暂停追踪外无其他阻塞问题。现有模型用于原型验证。
+依赖 MVP-08 和共享素材 `2916549`。制作人试玩反馈已收到，除攻击时暂停追踪外无其他阻塞问题。现有模型用于原型验证。
 
 | 负责人 | 改动范围 | 验收结果 |
 | --- | --- | --- |
@@ -67,8 +67,8 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 
 ## 2026-12-13 · 森林遗迹美术样板与主程基础
 
-- ART 样板 `f96c0bf` 已装配并重载验证。打开 `Assets/_Game/Scenes/ForestSanctuary.unity` 查看 16:9 固定战斗镜头。独立美术展示，角色为静态剪影，远景为绘制背景，未替换正式地图。
-- P2-05 `3efc41e` 已通过独立基础测试。三段连招、F 键和实际命中顿帧未接线。见 AgentTasks.md。
+- ART 样板 `9c3a1ef` 已装配并重载验证。打开 `Assets/_Game/Scenes/ForestSanctuary.unity` 查看 16:9 固定战斗镜头。独立美术展示，角色为静态剪影，远景为绘制背景，未替换正式地图。
+- P2-05 `532689c` 已通过独立基础测试。三段连招、F 键和实际命中顿帧未接线。见 AgentTasks.md。
 
 ## 2026-12-13 · 旅者战斗试玩，待制作人验收
 
@@ -78,8 +78,8 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 
 ## 2026-12-14 · Demo 0.1 模块技术验收
 
-- 玩家 e35f5ec → 777f881，敌人 7f98b62 → 8159aad，森林 fa5b414 → cb6bafe。主项目 DX11 分别运行 D02PlayerMultipliersCheck、D03EnemyCheck、D05ForestCheck 通过。
-- 卡牌工作树未提交的 D04 文件由主程单独收录 62164b4 → 538e93a。合并后 Mvp07PlayModeCheck、TravelerComboCheck、CardGroupTargetingPlayModeCheck 通过。卡牌工作树旧日志的恢复点击失败本轮未复现，工作树编辑器出现 SearchDatabase 异常，原因未确定。
+- 玩家 62fd4d7 → 7c0e478，敌人 22c6e4d → 357e803，森林 658447e → 3070a65。主项目 DX11 分别运行 D02PlayerMultipliersCheck、D03EnemyCheck、D05ForestCheck 通过。
+- 卡牌工作树未提交的 D04 文件由主程单独收录 a6b9d23 → f6b01bb。合并后 Mvp07PlayModeCheck、TravelerComboCheck、CardGroupTargetingPlayModeCheck 通过。卡牌工作树旧日志的恢复点击失败本轮未复现，工作树编辑器出现 SearchDatabase 异常，原因未确定。
 - 主项目 D04CardCheck 空放检查失败时，0.24 秒展开动画仅经过约 0.007 秒，点击未命中。测试改用非缩放时间等待展开、限时等待结算并隔离外部输入。保留断言，连续三次通过。日志在主项目 Logs/review-*、merged-*、fixed-*。
 - D01 尚需装配 Demo01 场景、敌人根与 HUD、四战流程、奖励、胜负重开。未进行整局试玩、手感或美术最终验收。
 
@@ -120,12 +120,12 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 
 ## Demo 0.3 卡牌与守卫组合验收
 
-- 验收分支 review/demo03-cards-boss 在 2dc01aa 组合卡牌 5ead1d6 和三阶段首领原型 77d5fbe。玩家反馈分支仍位于任务基线 05b4808，未纳入。主线待制作人确认。
+- 验收分支 review/demo03-cards-boss 在 010b653 组合卡牌 8e82f38 和三阶段首领原型 6fad0b3。玩家反馈分支仍位于任务基线 88a29aa，未纳入。主线待制作人确认。
 - D01 改查在途弹丸，预留首领前两次攻击的时间和玩家生命。D03 检查横扫、躲开坠击、五发扇射单次命中、死亡清理。DX11 下 D01RunCheck、D03EnemyCheck、CardEffectsCheck、D04CardCheck、BossReworkCheck 全部通过，见 Logs/accept03-*.log。流程测试有加速扣血，不代表自然通关。
 - 修复顶部目标与关卡文字重叠。选牌时暂隐顶部房间、波次及首领血条。复跑 D01、CardEffectsCheck 并复核 Logs/CardFX/04-lock.png。末敌命中余韵可能因结算中断。手感和难度待制作人试玩。
 
 ## Demo 0.3 · 组合验收完成
 
-- 主线源码 eb4b564。合入玩家反馈 f52017d、卡牌演出 13ce943 和守卫原型 77d5fbe，保留十战路线、决战休整与选牌遮挡修复。三项实现均已入主线。
+- 主线源码 67be3fa。合入玩家反馈 f2c8cbe、卡牌演出 16f62c6 和守卫原型 6fad0b3，保留十战路线、决战休整与选牌遮挡修复。三项实现均已入主线。
 - Unity 6000.3.30f1 DX11 在玩家工作树复跑 PlayerFeedbackCheck、TravelerComboCheck、CardEffectsCheck、D01RunCheck、BossReworkCheck、D03EnemyCheck、D04CardCheck。七组退出码均为 0，日志见该工作树 Logs/final03-*.log。工作树保留本机原有移动渲染设置与材质差异，未验证干净克隆和独立构建。
 - 自动化采用加速清场，不代表自然通关。密集战斗可读性、末击演出和难度待制作人试玩。后续两职业与两阶段首领见 GDD。个人进度见 [学习交接](Learning/Demo03.md)。
