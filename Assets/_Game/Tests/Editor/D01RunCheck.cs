@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using FateRogue.Cards;
+using FateRogue.Progression;
+using System.Linq;
 using FateRogue.Combat;
 using FateRogue.Player;
 using FateRogue.Rooms;
@@ -53,6 +55,33 @@ namespace FateRogue.Tests
             while(n-- > 0) await Awaitable.NextFrameAsync();
         }
 
+        static void VerifyBuild()
+        {
+            int links = 0;
+            var seen = new System.Collections.Generic.HashSet<RunBuild.Perk>();
+            for (int seed = 0; seed < 3000; seed++)
+            {
+                var build = new RunBuild(seed);
+                build.Roll();
+                var first = build.Offers[0];
+                seen.Add(first.Id);
+                if (build.Offers.Select(p => p.Family).Distinct().Count() != 3 ||
+                    !build.Take(0) || build.Take(0)) throw new Exception("首轮或重复领取异常");
+                build.Roll();
+                var options = build.Offers.ToArray();
+                build.Roll();
+                if (!options.SequenceEqual(build.Offers) || options.Length != 3 ||
+                    options.Select(p => p.Id).Distinct().Count() != 3 ||
+                    options.Any(p => p.Id == first.Id) || options.Count(build.Links) > 1)
+                    throw new Exception("二轮选项异常");
+                int index = Array.FindIndex(options, build.Links);
+                if (index >= 0) links++;
+                if (!build.Take(Math.Max(0,index)) || build.Paired(first.Family) != (index >= 0))
+                    throw new Exception("联动判定异常");
+            }
+            Check(seen.Count == 9 && links > 2100 && links < 2400, $"抽取 3000 局，联动出现 {links} 局");
+        }
+
         static async void Verify()
         {
             var mouse=InputSystem.AddDevice<Mouse>();
@@ -63,6 +92,7 @@ namespace FateRogue.Tests
             int result=1;
             try
             {
+                VerifyBuild();
                 settings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
                 async Awaitable Press(Key key)

@@ -88,3 +88,9 @@ MVP-01 与 MVP-03 顺序交接玩家资产，MVP-06 与 MVP-07 顺序交接卡�
 - Demo01.unity 是唯一构建入口。四波共用暗林，依次为近战、混编、精英、Boss。生命与强化跨波保留，补卡不覆盖已有卡，结算重载场景回标题。
 - DX11 Play Mode 的 D01RunCheck 模拟按键、拖动、取消、精英扣血和胜负重开。以直接施加伤害推进清场与死亡，不能据此判断难度及通关时长。D05ForestCheck 和 TravelerComboCheck 回归通过。日志 Logs/release-*.log。
 - 删除 SampleScene 和可再生成的 ForestDusk 静态样板。保留 ForestSanctuary 源场景、RoundOneIntegration、MvpCombat、TravelerPreview 和 TravelerDusk 测试依赖。尚未打包独立播放器。
+
+## 2026-12-15 · Demo 0.2 半随机构筑第一版
+
+- 试玩入口仍为 Demo01。第一战后连击、冲刺、卡牌三系各随机一项，第三战后 75% 概率出现一项同系联动，同时保留另外两系。抽选时排除已选项，不因界面重绘刷新。
+- 九项强化定义在 Scripts/Progression/RunBuild.cs，PlayerCombat 负责攻击与冲刺效果。CardSlots 只在成功消耗后通知玩家。选卡牌系且两槽都空时补一张。织命按命中第三击次数计算，每三次尝试补卡一次，满槽不覆盖。出牌强化不叠层，命中一次后清空。
+- DX11 验证 D01RunCheck（3000 次样本中 2261 次同系，覆盖领取防重、四战、拖牌、胜负重开）、TravelerComboCheck、D04CardCheck。尚未逐项验证所有组合的数值与平衡。后续扩大房间、难度和演出仍待开发。

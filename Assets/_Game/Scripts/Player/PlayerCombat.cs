@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using FateRogue.Combat;
 using FateRogue.Data;
 using FateRogue.Core;
+using FateRogue.Progression;
+using Perk = FateRogue.Progression.RunBuild.Perk;
 using FateRogue.Enemy;
 using FateRogue.GameplayCamera;
 using UnityEngine;
@@ -48,6 +50,23 @@ namespace FateRogue.Player
         private float dashCooldownMultiplier = 1f;
         private float actionSpeed;
         private float actionDamage;
+        private RunBuild build;
+        internal int ChargedDamage { get; private set; }
+        internal event System.Action FinisherHit;
+
+        internal void ApplyBuild(RunBuild value)
+        {
+            build = value;
+            SetRunMultipliers(1, build.Has(Perk.Quick) ? 1.25f : 1, build.Has(Perk.Fleet) ? .75f : 1);
+        }
+
+        internal void OnCardSpent()
+        {
+            if (build == null) return;
+            if (build.Has(Perk.Rewind)) nextDashTime = 0;
+            ChargedDamage = (build.Has(Perk.Infuse) ? 25 : 0) +
+                (build.Paired(RunBuild.Path.Card) ? 40 : 0);
+        }
 
         // 由局内构筑传入累计值。已经开始的攻击段和冲刺沿用起手时的倍率。
         public void SetRunMultipliers(float damage, float attackSpeed, float dashCooldown)
@@ -144,6 +163,17 @@ namespace FateRogue.Player
         private void Strike(float damage, float range, float arc, int stage, float hitStopSeconds)
         {
             bool landed = false;
+            if (build != null)
+            {
+                if (stage == 3)
+                {
+                    if (build.Has(Perk.Heavy)) damage *= 1.6f;
+                    if (build.Has(Perk.Reach)) range += 1f;
+                    if (build.Paired(RunBuild.Path.Blade)) arc = 360f;
+                }
+                if (stage == 4 && build.Has(Perk.Ambush)) damage *= 1.65f;
+                damage += ChargedDamage;
+            }
             Vector3 origin = transform.position + Vector3.up;
             Vector3 forward = transform.forward;
             if (feedback)
@@ -177,6 +207,10 @@ namespace FateRogue.Player
             }
             if (landed && stage != 0)
             {
+                ChargedDamage = 0;
+                if (stage == 3) FinisherHit?.Invoke();
+                if (stage == 4 && build != null && build.Paired(RunBuild.Path.Dash))
+                    nextDashTime -= .3;
                 if (stop) stop.Request(hitStopSeconds);
                 var camera = Camera.main;
                 if (camera && camera.TryGetComponent<GameplayCameraFollow>(out var follow))
@@ -196,7 +230,7 @@ namespace FateRogue.Player
             dashMoveTime = now;
             dashEndTime = now + dashDuration;
             nextDashTime = now + Mathf.Max(dashCooldown * dashCooldownMultiplier, dashDuration);
-            invulnerableUntil = now + Mathf.Min(invulnerabilityDuration, dashDuration);
+            invulnerableUntil = now + Mathf.Min(invulnerabilityDuration + (build != null && build.Has(Perk.Slip) ? .04f : 0), dashDuration);
             return true;
         }
 

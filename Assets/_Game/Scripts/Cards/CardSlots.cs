@@ -30,6 +30,7 @@ namespace FateRogue.Cards
         private bool transitioning;
 
         public event Action SlotsChanged;
+        internal event Action CardSpent;
 
         public int Capacity => slots?.Length ?? Mathf.Max(1, capacity);
 
@@ -138,7 +139,10 @@ namespace FateRogue.Cards
                 finally
                 {
                     if (consumed)
+                    {
+                        CardSpent?.Invoke();
                         SlotsChanged?.Invoke();
+                    }
                 }
             }
         }

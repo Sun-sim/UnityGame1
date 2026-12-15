@@ -3,6 +3,7 @@ using FateRogue.Combat;
 using FateRogue.Data;
 using FateRogue.Enemy;
 using FateRogue.Player;
+using FateRogue.Progression;
 using FateRogue.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,7 +24,9 @@ namespace FateRogue.Rooms
 
         private SingleCombatRoom room;
         private PlayerCombat combat;
-        private float damage = 1, speed = 1, cooldown = 1;
+        private readonly RunBuild build = new RunBuild(System.Guid.NewGuid().GetHashCode());
+        private CardSlots slots;
+        private int finishers;
         private bool supplied;
         private GUIStyle text;
         private readonly string[] titles = { "林间遭遇", "箭雨伏击", "精英猎场", "遗迹守卫" };
@@ -33,7 +36,25 @@ namespace FateRogue.Rooms
         private void Start()
         {
             combat = player.GetComponent<PlayerCombat>();
+            slots = cards.GetComponent<CardSlots>();
+            slots.CardSpent += combat.OnCardSpent;
+            combat.FinisherHit += OnFinisher;
             EnableCombat(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (slots && combat) slots.CardSpent -= combat.OnCardSpent;
+            if (combat) combat.FinisherHit -= OnFinisher;
+        }
+
+        private void OnFinisher()
+        {
+            if (build.Has(RunBuild.Perk.Draw) && ++finishers >= 3)
+            {
+                finishers = 0;
+                slots.TryEquip(reward);
+            }
         }
 
         private void EnableCombat(bool on)
@@ -54,7 +75,7 @@ namespace FateRogue.Rooms
             body.enabled = false;
             player.transform.SetPositionAndRotation(Vector3.back * 2, Quaternion.identity);
             body.enabled = true;
-            combat.SetRunMultipliers(damage, speed, cooldown);
+            combat.ApplyBuild(build);
             EnableCombat(true);
             Wave++;
             var types = Wave switch
@@ -87,7 +108,12 @@ namespace FateRogue.Rooms
                         supplied = cards.GetComponent<CardSlots>().TryEquip(reward);
                         State = Phase.Supply;
                     }
-                    else State = Wave == 4 ? Phase.Victory : Phase.Upgrade;
+                    else if (Wave == 4) State = Phase.Victory;
+                    else
+                    {
+                        build.Roll();
+                        State = Phase.Upgrade;
+                    }
                 }
                 return;
             }
@@ -107,9 +133,10 @@ namespace FateRogue.Rooms
             switch (State)
             {
                 case Phase.Upgrade:
-                    if (option == 0) damage *= 1.35f;
-                    else if (option == 1) speed *= 1.25f;
-                    else cooldown *= .75f;
+                    if (option < 0 || option >= build.Offers.Count) return;
+                    bool cardPath = build.Offers[option].Family == RunBuild.Path.Card;
+                    if (!build.Take(option)) return;
+                    if (cardPath && !slots.GetCard(0) && !slots.GetCard(1)) slots.TryEquip(reward);
                     break;
                 case Phase.Title:
                 case Phase.Supply:
@@ -159,6 +186,9 @@ namespace FateRogue.Rooms
             if (State == Phase.Fight)
             {
                 var hp = player.Health;
+                Label(new Rect(20,74,450,32),build.Summary,16,gold);
+                if (combat.ChargedDamage > 0)
+                    Label(new Rect(24,106,260,32),$"下一击 +{combat.ChargedDamage}",18,mint);
                 Block(new Rect(24,24,260,48),dark);
                 Block(new Rect(24,67,260*hp.CurrentHealth/hp.MaxHealth,5),mint);
                 Label(new Rect(24,24,260,42),$"生命   {hp.CurrentHealth:0} / {hp.MaxHealth:0}",20,mint);
@@ -182,12 +212,25 @@ namespace FateRogue.Rooms
                 Label(new Rect(x-400,y-94,800,62),title,38,gold);
                 Label(new Rect(x-420,y-25,840,50),State == Phase.Title
                     ? "WASD 移动   ·   左键连击   ·   空格冲刺   ·   F 展开并拖牌   ·   Esc 取消"
-                    : $"第 {Wave} 战    伤害 ×{damage:0.##}    攻速 ×{speed:0.##}    冲刺冷却 ×{cooldown:0.##}",19,Color.white);
+                    : $"第 {Wave} 战    " + (build.Summary.Length == 0 ? "选择你的战斗方向" : build.Summary),19,Color.white);
                 if (State == Phase.Upgrade)
                 {
-                    Button(new Rect(x-395,y+57,250,64),"1    伤害 +35%",0);
-                    Button(new Rect(x-125,y+57,250,64),"2    攻速 +25%",1);
-                    Button(new Rect(x+145,y+57,250,64),"3    冲刺冷却 −25%",2);
+                    for (int i = 0; i < build.Offers.Count; i++)
+                    {
+                        var item = build.Offers[i];
+                        bool linked = build.Links(item);
+                        var r = new Rect(x-423+i*285,y+32,276,112);
+                        bool hover = r.Contains(Event.current.mousePosition);
+                        Block(r, hover ? new Color(.12f,.34f,.34f) : new Color(.06f,.17f,.20f));
+                        var tint = linked ? gold : mint;
+                        Block(new Rect(r.x,r.y,r.width,3),tint);
+                        Label(new Rect(r.x,r.y+6,r.width,38),$"{i+1}  {item.Name} · {RunBuild.FamilyName(item.Family)}",21,tint);
+                        Label(new Rect(r.x,r.y+42,r.width,30),item.Effect,17,Color.white);
+                        string hint = linked ? RunBuild.Bonus(item.Family) :
+                            item.Family == RunBuild.Path.Card ? "空手时赠一张牌" : "本局生效";
+                        Label(new Rect(r.x,r.y+74,r.width,28),linked ? "联动 · "+hint : hint,15,tint);
+                        if (GUI.Button(r,GUIContent.none,GUIStyle.none)) Choose(i);
+                    }
                 }
                 else Button(new Rect(x-150,y+57,300,64), State == Phase.Title ? "开始冒险    Enter" :
                     State == Phase.Supply ? "进入精英战    Enter" : "重新开始    R",0);
